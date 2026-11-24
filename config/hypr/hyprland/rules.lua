@@ -32,16 +32,41 @@ hl.window_rule({ match = { class = "PandoraLauncher", title = "Minecraft Game Ou
 
 hl.window_rule({ match = { tag = "float" }, float = true })
 
--- Opaque Apps (Terminal, Image Viewers, Creative Software, Games) as they prefer native transparency as required
+-- Opaque Apps (Terminal, Image Viewers, Video Players, Creative Software, Games) as they prefer native transparency as required
 hl.window_rule({
     match = {
         class =
-        "foot|equibop|org.quickshell|com.t3tools.T3Code|imv|swappy|krita|gimp|inkscape|darktable|resolve|kdenlive|shotcut|blender|godot|(steam_app_(default|[0-9]+))|gamescope",
+        "foot|equibop|org.quickshell|com.t3tools.T3Code|imv|swappy|krita|gimp|inkscape|darktable|resolve|kdenlive|shotcut|blender|godot|(steam_app_(default|[0-9]+))|gamescope|mpv|vlc|celluloid",
     },
     tag   = "+opaque_app",
 })
 
 hl.window_rule({ match = { tag = "opaque_app" }, opaque = true })
+
+-- Video players (mpv, vlc, celluloid): floating, small, centered, keep aspect ratio
+hl.window_rule({
+    match = { class = "mpv|vlc|totem|celluloid|io.github.celluloid_player.Celluloid" },
+    tag   = "+float_video",
+})
+hl.window_rule({
+    match             = { tag = "float_video" },
+    float             = true,
+    size              = "(monitor_w*0.48) (monitor_h*0.48)",
+    center            = true,
+    keep_aspect_ratio = true,
+})
+
+-- PDF viewers (Evince, Zathura, Sioyek, etc.): floating, centered
+hl.window_rule({
+    match = { class = "org.gnome.Evince|evince|zathura|sioyek|qpdfview|org.pwmt.zathura" },
+    tag   = "+float_pdf",
+})
+hl.window_rule({
+    match  = { tag = "float_pdf" },
+    float  = true,
+    size   = "(monitor_w*0.6) (monitor_h*0.8)",
+    center = true,
+})
 
 -- Sized & Centered Floaters
 hl.window_rule({ match = { class = "org.quickshell", title = "Rice" }, float = true, center = true }) -- shell switcher

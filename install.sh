@@ -87,6 +87,10 @@ LINKS=(
     "config/yazi                                .config/yazi"
     "config/strata                              .config/strata"
     "config/nvim                                .config/nvim"
+    "config/mpv                                 .config/mpv"
+    "config/imv                                 .config/imv"
+    "config/mimeapps.list                       .config/mimeapps.list"
+    "config/xdg-desktop-portal                  .config/xdg-desktop-portal"
     "config/scripts/fcs                         .local/bin/fcs"
     "config/scripts/ff                          .local/bin/ff"
     "config/scripts/ffd                         .local/bin/ffd"
@@ -101,6 +105,7 @@ LINKS=(
     "config/scripts/gsr-record                  .local/bin/gsr-record"
     # pipewire and authentic void audio stack
     "config/pipewire                            .config/pipewire"
+    "config/wireplumber                         .config/wireplumber"
     "bin/void-audio-init                        .local/bin/void-audio-init"
     "bin/void-restart-audio                     .local/bin/void-restart-audio"
     "bin/void-audio-jack-monitor                .local/bin/void-audio-jack-monitor"
@@ -115,6 +120,8 @@ LINKS=(
     "bin/void-warp                              .local/bin/void-warp"
     "bin/void-ssh                               .local/bin/void-ssh"
     "bin/void-docker                            .local/bin/void-docker"
+    "bin/void-optimize-services                 .local/bin/void-optimize-services"
+    "bin/void-bluetooth-power                   .local/bin/void-bluetooth-power"
     "bin/vp-sync                                .local/bin/vp-sync"
     "bin/xbps-src                               .local/bin/xbps-src"
 )

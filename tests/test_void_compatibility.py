@@ -127,6 +127,34 @@ class TestVoidCompatibility(unittest.TestCase):
                 data = json.load(f)
             self.assertIsInstance(data, dict)
 
+    def test_btop_glyph_theme_has_red_accent(self):
+        """btop glyph.theme must feature Nothing Red (#D71921) accents."""
+        theme_file = ROOT / "config" / "quickshell" / "glyph" / "term" / "btop" / "themes" / "glyph.theme"
+        content = theme_file.read_text(encoding="utf-8")
+        self.assertIn('theme[hi_fg]="#D71921"', content)
+        self.assertIn('theme[selected_bg]="#D71921"', content)
+        self.assertIn('theme[proc_misc]="#D71921"', content)
+        self.assertIn('theme[cpu_end]="#D71921"', content)
+
+    def test_rules_lua_floating_video_and_pdf(self):
+        """rules.lua must define floating rules for video players and PDF viewers."""
+        rules_lua = ROOT / "config" / "hypr" / "hyprland" / "rules.lua"
+        content = rules_lua.read_text(encoding="utf-8")
+        self.assertIn("float_video", content)
+        self.assertIn("float_pdf", content)
+        self.assertIn("mpv", content)
+        self.assertIn("org.gnome.Evince", content)
+
+    def test_mpv_and_imv_configs(self):
+        """mpv and imv configs must exist with Nothing OS font and color styling."""
+        mpv_conf = ROOT / "config" / "mpv" / "mpv.conf"
+        imv_conf = ROOT / "config" / "imv" / "config"
+        self.assertTrue(mpv_conf.exists())
+        self.assertTrue(imv_conf.exists())
+        self.assertIn("Space Grotesk", mpv_conf.read_text(encoding="utf-8"))
+        self.assertIn("Space Grotesk", imv_conf.read_text(encoding="utf-8"))
+
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,27 @@
+# Nothing OS IMV (Image Viewer) Configuration
+[options]
+# Nothing OS dark background
+background = 0E0E0E
+
+# Nothing OS Dot Matrix typography & colors
+overlay_font = Space Grotesk:14
+overlay_text_color = F2F2F2
+overlay_background_color = 000000
+overlay_background_alpha = B0
+
+[binds]
+# Print the current image file
+<Ctrl+p> = exec lp "$imv_current_file"
+
+# Trash current image and quit viewer (recoverable from Trash)
+<Ctrl+x> = exec gio trash -- "$imv_current_file"; quit
+
+# Trash current image and move to next one
+<Ctrl+Shift+X> = exec gio trash -- "$imv_current_file"; close
+
+# Rotate open image by 90 degrees
+<Ctrl+r> = exec mogrify -rotate 90 "$imv_current_file"
+
+# Quick exit
+q = quit
+<Escape> = quit

@@ -1,0 +1,25 @@
+[Default Applications]
+inode/directory=io.github.lgse.Strata.desktop
+text/html=firefox.desktop
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler/https=firefox.desktop
+x-scheme-handler/about=firefox.desktop
+x-scheme-handler/unknown=firefox.desktop
+x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+application/pdf=org.gnome.Evince.desktop
+image/png=imv.desktop
+image/jpeg=imv.desktop
+image/webp=imv.desktop
+image/gif=imv.desktop
+video/mp4=mpv.desktop
+video/mkv=mpv.desktop
+video/webm=mpv.desktop
+x-scheme-handler/trash=io.github.lgse.Strata.desktop
+
+[Added Associations]
+application/pdf=org.gnome.Evince.desktop;
+video/mp4=mpv.desktop;
+video/mkv=mpv.desktop;
+video/webm=mpv.desktop;
+image/png=imv.desktop;
+image/jpeg=imv.desktop;
