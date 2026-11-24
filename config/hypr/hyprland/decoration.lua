@@ -1,0 +1,29 @@
+local vars = require("variables")
+
+hl.config({
+    decoration = {
+        rounding = vars.windowRounding,
+
+        blur = {
+            enabled           = vars.blurEnabled,
+            xray              = vars.blurXray,
+            special           = vars.blurSpecialWs,
+            ignore_opacity    = true, -- Allows opacity blurring
+            new_optimizations = true,
+            popups            = vars.blurPopups,
+            input_methods     = vars.blurInputMethods,
+            size              = vars.blurSize,
+            passes            = vars.blurPasses,
+        },
+
+        dim_special = 0.0,   -- no dimming when special workspace (scratchpad) opens
+
+        shadow = {
+            enabled      = vars.shadowEnabled,
+            range        = vars.shadowRange,
+            render_power = vars.shadowRenderPower,
+            color        = vars.shadowColour,
+            color_inactive = "rgba(00000000)",
+        },
+    },
+})

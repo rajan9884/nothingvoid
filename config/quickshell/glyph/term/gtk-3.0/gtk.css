@@ -1,0 +1,91 @@
+/* glyph: black, white dots, single red — Theme.qml palette. Active and selected — white with black text, buttons and inputs — pills,
+   red — dangerous only. Symlink ~/.config/gtk-{3,4}.0/gtk.css is set by `rice` (term), demonshot has its own.
+   User CSS rules override theme rules at any specificity: whatever is defined here applies to all states */
+@define-color accent_color #F2F2F2;
+@define-color accent_bg_color #F2F2F2;
+@define-color accent_fg_color #000000;
+@define-color destructive_color #D71921;
+@define-color destructive_bg_color #D71921;
+@define-color destructive_fg_color #F2F2F2;
+@define-color window_bg_color #000000;
+@define-color window_fg_color #F2F2F2;
+@define-color view_bg_color #0E0E0E;
+@define-color view_fg_color #F2F2F2;
+@define-color headerbar_bg_color #000000;
+@define-color headerbar_fg_color #F2F2F2;
+@define-color headerbar_border_color #000000;
+@define-color headerbar_backdrop_color #000000;
+@define-color popover_bg_color #0E0E0E;
+@define-color popover_fg_color #F2F2F2;
+@define-color dialog_bg_color #0E0E0E;
+@define-color dialog_fg_color #F2F2F2;
+@define-color card_bg_color #1A1A1A;
+@define-color card_fg_color #F2F2F2;
+@define-color sidebar_bg_color #000000;
+@define-color sidebar_fg_color #F2F2F2;
+@define-color sidebar_border_color #000000;
+@define-color sidebar_backdrop_color #000000;
+@define-color borders #2A2A2A;
+
+/* gtk3 (adw-gtk3) */
+@define-color theme_bg_color #000000;
+@define-color theme_fg_color #F2F2F2;
+@define-color theme_base_color #0E0E0E;
+@define-color theme_text_color #F2F2F2;
+@define-color theme_selected_bg_color #F2F2F2;
+@define-color theme_selected_fg_color #000000;
+@define-color insensitive_fg_color #4A4A4A;
+
+window, popover, menu { font-family: "Space Grotesk"; }
+
+/* ---- pills; in merged groups inner corners are square ---- */
+button, entry { border-radius: 999px; }
+entry { padding-left: 14px; padding-right: 14px; }
+.linked:not(.vertical) > button:not(:first-child), .linked:not(.vertical) > entry:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.linked:not(.vertical) > button:not(:last-child), .linked:not(.vertical) > entry:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.linked.vertical > button, .linked.vertical > entry { border-radius: 12px; }
+popover > contents, popover.background { border-radius: 24px; }
+
+/* on — white track, black slider (white on white would be invisible) */
+switch:checked slider { background-color: #000000; }
+
+scrollbar slider { border-radius: 999px; background-color: #4A4A4A; }
+scrollbar slider:hover, scrollbar slider:active { background-color: #8C8C8C; }
+
+/* ---- strata file manager (GTK4) — files as cards on black, sidebar pills, path bar & statusbar — Space Mono ---- */
+strata .sidebar, strata .places { background: none; }
+strata .sidebar .view, strata .places .view { padding: 8px 12px; border-radius: 999px; }
+strata .sidebar .view:hover, strata .places .view:hover { background-color: #1A1A1A; }
+strata .sidebar .view:selected, strata .places .view:selected { background-color: #F2F2F2; color: #000000; }
+
+strata .file-view, strata .browser-view, strata .standard-view,
+strata listview, strata gridview, strata columnview {
+    background-color: #0E0E0E; border-radius: 28px; padding: 10px;
+}
+strata .file-view *:not(.rubberband), strata .browser-view *:not(.rubberband),
+strata .standard-view *:not(.rubberband) { background-color: transparent; }
+strata .file-view:selected, strata .browser-view:selected, strata .standard-view:selected,
+strata listview:selected, strata gridview:selected, strata columnview:selected,
+strata .file-view *:selected, strata .browser-view *:selected, strata .standard-view *:selected {
+    background-color: #F2F2F2; color: #000000; border-radius: 14px;
+}
+strata listview:selected, strata listview *:selected,
+strata columnview:selected, strata columnview *:selected { border-radius: 0; }
+
+strata .rubberband { background-color: alpha(#F2F2F2, 0.08); border: 1px solid alpha(#F2F2F2, 0.4); }
+
+strata .path-bar-button, strata .breadcrumb {
+    font-family: "Space Mono"; font-size: 12px; letter-spacing: 1px; padding: 6px 14px;
+}
+strata .path-bar-button:checked, strata .breadcrumb:checked {
+    background-color: #F2F2F2; color: #000000; box-shadow: none;
+}
+
+strata notebook header { background: none; box-shadow: none; border: none; }
+strata notebook header tab { border-radius: 999px; padding: 4px 16px; box-shadow: none; }
+strata notebook header tab:checked { background-color: #F2F2F2; color: #000000; }
+
+strata statusbar, strata .statusbar {
+    font-family: "Space Mono"; font-size: 11px; letter-spacing: 1.5px;
+    color: #8C8C8C; padding: 6px 12px;
+}

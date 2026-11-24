@@ -1,0 +1,260 @@
+#!/usr/bin/env bash
+# NothingVoid: Nothing OS rice for Hyprland + Quickshell tailored for Void Linux (and Arch compatible).
+#   ./install.sh                   packages + services + symlinks
+#   ./install.sh --links           symlinks only (on an already configured system)
+#   ./install.sh --services        services and udev rules only (sudo)
+#   ./install.sh --sddm            greeter theme only (sudo)
+set -euo pipefail
+
+DOTS="$(cd "$(dirname "$0")" && pwd)"
+BACKUP="$HOME/.dots-backup-$(date +%F_%H-%M-%S)"
+
+# Void Linux XBPS packages
+XBPS=(
+    # base & core
+    base-devel git curl jq python3
+    # session & desktop
+    hyprland hypridle xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+    quickshell polkit-gnome gnome-keyring geoclue2 upower xdg-user-dirs firefox
+    # audio, network, bluetooth & power
+    pipewire wireplumber NetworkManager bluez blueman power-profiles-daemon elogind
+    # utilities
+    brightnessctl playerctl wl-clipboard cliphist grim slurp swappy ImageMagick libvips libqalculate
+    gpu-screen-recorder intel-media-driver libva-utils libnotify trash-cli
+    # terminal & CLI tools
+    foot zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions fzf bat fd ripgrep gum tesseract tesseract-ocr-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
+    # apps
+    pavucontrol
+    # fonts & icons
+    nerd-fonts noto-fonts-cjk-sans noto-fonts-emoji papirus-icon-theme
+)
+
+# Arch Linux Pacman packages (for cross-distro compatibility)
+PACMAN=(
+    base-devel git curl jq python
+    hyprland hypridle hyprsunset hyprpicker xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+    sddm quickshell polkit-gnome gnome-keyring geoclue upower xdg-user-dirs firefox
+    pipewire pipewire-pulse pipewire-alsa wireplumber networkmanager bluez bluez-utils blueman power-profiles-daemon
+    brightnessctl playerctl wl-clipboard cliphist grim slurp swappy imagemagick libvips libqalculate
+    gpu-screen-recorder intel-media-driver libva-utils ydotool libnotify trash-cli
+    foot zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions fzf bat fd ripgrep gum tesseract tesseract-data-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
+    pavucontrol
+    ttf-jetbrains-mono-nerd noto-fonts noto-fonts-cjk noto-fonts-emoji papirus-icon-theme adw-gtk-theme
+)
+
+G=config/quickshell/glyph
+# repo path → path in $HOME
+LINKS=(
+    "config/hypr                                .config/hypr"
+    "$G                                         .config/quickshell/glyph"
+    "config/quickshell/rice                     .config/quickshell/rice"
+    "config/quickshell/rice/rice                .local/bin/rice"
+    "config/foot                                .config/foot"
+    "config/qtengine                            .config/qtengine"
+    "$G/term/qtengine.colors                    .config/qtengine.colors"
+    "$G/term/starship.toml                      .config/starship.toml"
+    "$G/term/fastfetch                          .config/fastfetch"
+    "$G/term/btop                               .config/btop"
+    "$G/term/cava                               .config/cava"
+    "$G/term/gtk-3.0/gtk.css                    .config/gtk-3.0/gtk.css"
+    "$G/term/gtk-4.0/gtk.css                    .config/gtk-4.0/gtk.css"
+    "config/fonts                               .local/share/fonts/glyph"
+    # shell and configs
+    "config/shell/zshrc                         .zshrc"
+    "config/shell/zprofile                      .zprofile"
+    "config/shell/bashrc                        .bashrc"
+    "config/shell/aliases                       .bash_aliases"
+    "config/shell/aliases                       .config/shell/aliases"
+    "config/shell/env.sh                        .config/shell/env.sh"
+    "config/shell/git-accounts.sh               .config/shell/git-accounts.sh"
+    # git
+    "config/git/gitconfig                       .gitconfig"
+    "config/git/gitconfig-personal              .gitconfig-personal"
+    "config/git/gitconfig-work                  .gitconfig-work"
+    # tools and scripts
+    "config/lazygit                             .config/lazygit"
+    "config/yazi                                .config/yazi"
+    "config/strata                              .config/strata"
+    "config/nvim                                .config/nvim"
+    "config/scripts/fcs                         .local/bin/fcs"
+    "config/scripts/ff                          .local/bin/ff"
+    "config/scripts/ffd                         .local/bin/ffd"
+    "config/scripts/git-switch-account          .local/bin/git-switch-account"
+    "config/scripts/git-use-personal            .local/bin/git-use-personal"
+    "config/scripts/git-use-work                .local/bin/git-use-work"
+    "config/scripts/git-whoami                  .local/bin/git-whoami"
+    "config/scripts/ocr-extract                 .local/bin/ocr-extract"
+    "config/scripts/ttfx                        .local/bin/ttfx"
+    "config/scripts/wifi-enterprise             .local/bin/wifi-enterprise"
+    "config/scripts/power-profile-switch        .local/bin/power-profile-switch"
+    "config/scripts/gsr-record                  .local/bin/gsr-record"
+)
+
+say() { printf '\e[38;2;215;25;33m●\e[0m %s\n' "$*"; }
+
+is_void() { [ -f /etc/os-release ] && grep -qi "void" /etc/os-release; }
+is_arch() { [ -f /etc/os-release ] && grep -qi "arch" /etc/os-release; }
+
+packages() {
+    if is_void; then
+        say "xbps-install (Void Linux)"
+        local to_install=()
+        for pkg in "${XBPS[@]}"; do
+            if ! xbps-query -s "$pkg" >/dev/null 2>&1; then
+                to_install+=("$pkg")
+            fi
+        done
+        if [ ${#to_install[@]} -gt 0 ]; then
+            say "installing missing packages: ${to_install[*]}"
+            sudo xbps-install -Sy "${to_install[@]}" || say "xbps: some packages failed or already installed"
+        else
+            say "all required Void packages are already installed"
+        fi
+    elif is_arch; then
+        say "pacman (Arch Linux)"
+        sudo pacman -Syu --needed "${PACMAN[@]}"
+    else
+        say "unknown distro: skipping package installation (use --links for symlinks only)"
+    fi
+}
+
+services() {
+    say "services & udev rules"
+
+    # Dynamic power profile switching on AC (performance) / Battery (balanced)
+    sudo cp "$DOTS/config/scripts/power-profile-switch" /usr/local/bin/power-profile-switch
+    sudo chmod +x /usr/local/bin/power-profile-switch
+    sudo cp "$DOTS/config/udev/99-power-switch.rules" /etc/udev/rules.d/99-power-switch.rules
+
+    # ydotool / uinput device access
+    echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' \
+        | sudo tee /etc/udev/rules.d/70-glyph-uinput.rules >/dev/null
+    sudo udevadm control --reload 2>/dev/null || true
+    sudo udevadm trigger 2>/dev/null || true
+
+    if is_void; then
+        say "configuring runit services (Void Linux)"
+        local svs=(dbus elogind polkitd NetworkManager bluetoothd power-profiles-daemon udevd)
+        for sv in "${svs[@]}"; do
+            if [ -d "/etc/sv/$sv" ] && [ ! -L "/var/service/$sv" ]; then
+                say "enabling service: $sv"
+                sudo ln -sf "/etc/sv/$sv" /var/service/
+            fi
+        done
+        # Ensure user is in required groups
+        sudo usermod -aG video,audio,input "$USER" 2>/dev/null || true
+    elif is_arch; then
+        say "configuring systemd services (Arch Linux)"
+        sudo systemctl enable NetworkManager bluetooth power-profiles-daemon
+        systemctl is-enabled -q display-manager.service 2>/dev/null || sudo systemctl enable sddm 2>/dev/null || true
+        systemctl --user enable pipewire-pulse.socket wireplumber ydotool 2>/dev/null || true
+        sudo cp "$DOTS/config/systemd/power-profile-switch.service" /etc/systemd/system/power-profile-switch.service
+        sudo systemctl daemon-reload 2>/dev/null || true
+        sudo systemctl enable power-profile-switch.service 2>/dev/null || true
+        sudo usermod -aG video "$USER" 2>/dev/null || true
+    fi
+
+    command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update || true
+}
+
+links() {
+    say "symlinks (old files → $BACKUP)"
+
+    # Handle ~/.config/quickshell if it's currently a symlink to another rice
+    if [ -L "$HOME/.config/quickshell" ]; then
+        say "backing up legacy quickshell symlink"
+        mkdir -p "$BACKUP/.config"
+        mv "$HOME/.config/quickshell" "$BACKUP/.config/quickshell"
+        mkdir -p "$HOME/.config/quickshell"
+    fi
+
+    local src dst
+    for l in "${LINKS[@]}"; do
+        read -r src dst <<<"$l"
+        src="$DOTS/$src" dst="$HOME/$dst"
+        [ "$(readlink "$dst" 2>/dev/null)" = "$src" ] && continue
+        if [ -e "$dst" ] || [ -L "$dst" ]; then
+            mkdir -p "$BACKUP/$(dirname "${dst#"$HOME"/}")"
+            mv "$dst" "$BACKUP/${dst#"$HOME"/}"
+        fi
+        mkdir -p "$(dirname "$dst")"
+        ln -s "$src" "$dst"
+        echo "  $dst"
+    done
+
+    # State and shell switcher
+    mkdir -p "$HOME/.config/demonshot" "${XDG_STATE_HOME:-$HOME/.local/state}/rice"
+    echo glyph > "${XDG_STATE_HOME:-$HOME/.local/state}/rice/shell"
+    mkdir -p "$HOME/Pictures/Wallpapers" # wallpaper picker reads from here
+    fc-cache -f >/dev/null 2>&1 || true
+
+    # Dual-account github SSH config helper
+    mkdir -p "$HOME/.ssh"
+    if ! grep -q "Host github.com-personal" "$HOME/.ssh/config" 2>/dev/null; then
+        cat <<'SSH_SNIP' >> "$HOME/.ssh/config"
+
+# Personal Account
+Host github.com-personal
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_ed25519_personal
+
+# Work Account
+Host github.com-work
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_ed25519_work
+SSH_SNIP
+    fi
+    chmod 700 "$HOME/.ssh" 2>/dev/null || true
+    chmod 600 "$HOME/.ssh/config" 2>/dev/null || true
+
+    # Shell switch to zsh
+    if command -v zsh >/dev/null 2>&1 && [ "${SHELL:-}" != "$(command -v zsh)" ]; then
+        chsh -s "$(command -v zsh)" 2>/dev/null || sudo chsh -s "$(command -v zsh)" "$USER" 2>/dev/null || true
+    fi
+
+    # Dark mode & GTK defaults
+    if command -v gsettings >/dev/null 2>&1; then
+        gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark 2>/dev/null || true
+    fi
+    if command -v xdg-mime >/dev/null 2>&1; then
+        xdg-mime default io.github.lgse.Strata.desktop inode/directory 2>/dev/null || true
+        xdg-mime default io.github.lgse.Strata.desktop x-scheme-handler/trash 2>/dev/null || true
+    fi
+}
+
+greeter() {
+    say "sddm: glyph theme"
+    [ -d /usr/share/sddm/themes ] || { say "sddm isn't installed, skipping the theme"; return 0; }
+    sudo rm -rf /usr/share/sddm/themes/glyph
+    sudo cp -rT "$DOTS/config/sddm/glyph" /usr/share/sddm/themes/glyph
+    sudo rm -f /usr/share/sddm/themes/glyph/fonts
+    sudo cp -rT "$DOTS/config/fonts" /usr/share/sddm/themes/glyph/fonts
+    sudo chmod -R a+rX /usr/share/sddm/themes/glyph
+    sudo mkdir -p /etc/sddm.conf.d
+    printf '[Theme]\nCurrent=glyph\n\n[General]\nInputMethod=\n' | sudo tee /etc/sddm.conf.d/zz-glyph.conf >/dev/null
+    if grep -qsE '^\s*Current=' /etc/sddm.conf && ! grep -qsE '^\s*Current=glyph\s*$' /etc/sddm.conf; then
+        say "/etc/sddm.conf sets its own theme and wins over conf.d: set Current=glyph there"
+    fi
+}
+
+[ "$EUID" -eq 0 ] && { echo "run as your user, not root: sudo asks when it needs to"; exit 1; }
+
+case "${1:-}" in
+    --links) links ;;
+    --services) services ;;
+    --sddm) greeter ;;
+    "")
+        packages
+        services
+        links
+        greeter
+        say "NothingVoid installed successfully! Launch Hyprland to start your desktop."
+        ;;
+    *)
+        echo "usage: $0 [--links | --services | --sddm]"
+        exit 1
+        ;;
+esac

@@ -1,0 +1,7 @@
+# Personal: custom hypr binds and headphone photos
+config/hypr/user.lua
+config/quickshell/glyph/buds/*.png
+# fontconfig writes this into config/fonts after fc-cache (install.sh): unique per machine
+config/fonts/.uuid
+# Claude Code: custom settings and skills. git add . will ignore them
+.claude/
