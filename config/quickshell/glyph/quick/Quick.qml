@@ -305,7 +305,7 @@ PanelWindow {
                     Rec { width: parent.width; visible: root.pick === "rec"; onTouched: root.pin(); onStart: { root.close(); Sys.toggleRec(); } }
 
                     Slider { icon: "\u{F00E0}"; visible: Sys.hasBri; value: Sys.bri; onMoved: v => Sys.setBri(v) }
-                    Slider { icon: Sys.muted ? "\u{F075F}" : "\u{F057E}"; value: Sys.muted ? 0 : Sys.vol; onMoved: v => Sys.setVol(v) }
+                    Slider { icon: Sys.muted || Sys.vol <= 0.01 ? "\u{F075F}" : (Sys.vol <= 0.5 ? "\u{F0580}" : "\u{F057E}"); value: Sys.muted ? 0 : Sys.vol; onMoved: v => Sys.setVol(v) }
 
                     // power mode, like caelestia: four cells, white fill moves to chosen; notches — strength.
                     // ultra — also 60 Hz and no animations, blur and shadows (Rules.modes)

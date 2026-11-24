@@ -279,7 +279,7 @@ Scope {
         Tag {
             vertical: true // for vertical bar and capsule stands: icon above number
             anchors { right: parent.right; rightMargin: 26; verticalCenter: parent.verticalCenter }
-            Icon { text: root.kind === "bri" ? "\u{F00E0}" : Sys.muted ? "\u{F075F}" : "\u{F057E}" }
+            Icon { text: root.kind === "bri" ? "\u{F00E0}" : (Sys.muted || Sys.vol <= 0.01 ? "\u{F075F}" : (Sys.vol <= 0.5 ? "\u{F0580}" : "\u{F057E}")) }
             Num { text: Math.round(root.value * 100); font.pixelSize: 30 }
         }
     }

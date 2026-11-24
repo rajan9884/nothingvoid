@@ -236,7 +236,7 @@ PanelWindow {
     Component {
         id: soundC
         Icon {
-            text: Sys.muted || Sys.vol === 0 ? "\u{F075F}" : (Sys.vol < 0.33 ? "\u{F0580}" : (Sys.vol < 0.66 ? "\u{F057F}" : "\u{F057E}"))
+            text: Sys.muted || Sys.vol <= 0.01 ? "\u{F075F}" : (Sys.vol <= 0.5 ? "\u{F0580}" : "\u{F057E}")
             Notch { onNotch: d => Sys.setVol(Sys.vol + d * 0.05) }
             MouseArea {
                 anchors.fill: parent
