@@ -213,11 +213,7 @@ hl.bind("SUPER + CTRL + Print", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bi
 hl.bind("SUPER + ALT + R",         hl.dsp.global("shell:rec"),       { description = "Record screen + audio (toggle)" })
 hl.bind("CTRL + ALT + R",          hl.dsp.global("shell:recSilent"), { description = "Record screen, no audio (toggle)" })
 hl.bind("SUPER + SHIFT + R",       hl.dsp.global("shell:recRegion"), { description = "Record region, no audio (toggle)" })
-hl.bind("SUPER + SHIFT + r",       hl.dsp.global("shell:recRegion"), { description = "Record region, no audio (toggle)" })
 hl.bind("SUPER + SHIFT + ALT + R", hl.dsp.global("shell:recRegion"), { description = "Record region, no audio (toggle)" })
-hl.bind("SUPER + SHIFT + ALT + r", hl.dsp.global("shell:recRegion"), { description = "Record region, no audio (toggle)" })
-hl.bind("SUPER + ALT + SHIFT + R", hl.dsp.global("shell:recRegion"), { description = "Record region, no audio (toggle)" })
-hl.bind("SUPER + ALT + SHIFT + r", hl.dsp.global("shell:recRegion"), { description = "Record region, no audio (toggle)" })
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
 hl.bind("SUPER + SHIFT + U", hl.dsp.exec_cmd("hyprctl kill"))
 

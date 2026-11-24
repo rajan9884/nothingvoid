@@ -90,7 +90,7 @@ Singleton {
             return;
         }
         if (Theme.state.recArea) {
-            sh(`notify-send -a "recorder" -i video-x-generic "Select Region" "Click & drag a rectangle on screen (Esc to cancel)" -t 3000; SEL=$(slurp -b "#00000060" -c "#e02020" -s "#e0202020" -w 2 -f "%wx%h+%x+%y" 2>/dev/null); if [ -n "$SEL" ]; then notify-send -a "recorder" -i video-x-generic "Recording started" "Region recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder -w region -region "$SEL" ${recArgs()} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"; fi`);
+            sh(`pgrep -x slurp >/dev/null && exit 0; notify-send -a "recorder" -i video-x-generic "Select Region" "Click & drag a rectangle on screen (Esc to cancel)" -t 3000; SEL=$(slurp -b "#00000060" -c "#e02020" -s "#e0202020" -w 2 -f "%wx%h+%x+%y" 2>/dev/null); if [ -n "$SEL" ]; then notify-send -a "recorder" -i video-x-generic "Recording started" "Region recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder -w region -region "$SEL" ${recArgs()} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"; fi`);
         } else {
             const mon = Hyprland.focusedMonitor?.name ?? "screen";
             sh(`notify-send -a "recorder" -i video-x-generic "Recording started" "Screen recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder -w "${mon}" ${recArgs()} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"`);

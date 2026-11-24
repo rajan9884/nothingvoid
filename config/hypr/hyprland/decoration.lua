@@ -16,7 +16,7 @@ hl.config({
             passes            = vars.blurPasses,
         },
 
-        dim_special = 0.0,   -- no dimming when special workspace (scratchpad) opens
+        dim_special = 0.4,   -- visual dimming when special workspace (scratchpad) is enabled
 
         shadow = {
             enabled      = vars.shadowEnabled,

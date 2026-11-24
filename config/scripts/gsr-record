@@ -24,6 +24,7 @@ fi
 
 # Determine capture target
 if $REGION; then
+    pgrep -x slurp >/dev/null && exit 0
     notify-send -a "recorder" -i video-x-generic "Select Region" "Click & drag a rectangle on screen (Esc to cancel)" -t 3000
     SEL=$(slurp -b "#00000060" -c "#e02020" -s "#e0202020" -w 2 -f "%wx%h+%x+%y" 2>/dev/null) || exit 1
     W_ARGS="-w region -region $SEL"
