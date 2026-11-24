@@ -90,12 +90,11 @@ Singleton {
             return;
         }
         if (Theme.state.recArea) {
-            sh(`SEL=$(slurp -f "%wx%h+%x+%y" 2>/dev/null); if [ -n "$SEL" ]; then notify-send -a "recorder" -i video-x-generic "Recording started" "Region recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder -w "$SEL" ${recArgs()} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"; fi`);
+            sh(`SEL=$(slurp -f "%wx%h+%x+%y" 2>/dev/null); if [ -n "$SEL" ]; then notify-send -a "recorder" -i video-x-generic "Recording started" "Region recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder -w region -region "$SEL" ${recArgs()} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"; fi`);
         } else {
             const mon = Hyprland.focusedMonitor?.name ?? "screen";
             sh(`notify-send -a "recorder" -i video-x-generic "Recording started" "Screen recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder -w "${mon}" ${recArgs()} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"`);
         }
-        rec = true;
     }
     function toggleNight() { Rules.store.night = !night; Rules.night(); }
     function toggleAir() { Quickshell.execDetached(["rfkill", air ? "unblock" : "block", "all"]); air = !air; }

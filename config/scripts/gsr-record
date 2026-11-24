@@ -17,7 +17,7 @@ for arg in "$@"; do
 done
 
 # If already recording, stop it
-if pkill -INT -f "^gpu-screen-recorder "; then
+if pkill -INT -f "^gpu-screen-recorder"; then
     notify-send -a "recorder" -i video-x-generic "Recording saved" "Saved to $(xdg-user-dir VIDEOS)"
     exit 0
 fi

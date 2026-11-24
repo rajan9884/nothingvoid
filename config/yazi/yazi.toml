@@ -6,8 +6,8 @@ linemode = "size"
 show_hidden = true
 show_symlink = true
 
-[theme]
-theme = "nothing"
+[flavor]
+dark = "nothing"
 
 [opener]
 edit = [

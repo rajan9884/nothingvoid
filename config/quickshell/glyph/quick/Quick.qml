@@ -333,6 +333,7 @@ PanelWindow {
                         spacing: 10
                         model: Notes.list.slice().reverse()
                         boundsBehavior: Flickable.StopAtBounds
+                        flickableDirection: Flickable.VerticalFlick
                         pixelAligned: true
                         reuseItems: true
                         cacheBuffer: 800
@@ -340,10 +341,13 @@ PanelWindow {
                         flickDeceleration: 1500
 
                         WheelHandler {
-                            target: notes
                             orientation: Qt.Vertical
                             acceptedDevices: PointerDevice.TouchPad | PointerDevice.Mouse
-                            rotationScale: 1.2
+                            onWheel: (event) => {
+                                const dy = event.pixelDelta.y !== 0 ? event.pixelDelta.y : (event.angleDelta.y * 0.8);
+                                const maxScroll = Math.max(0, notes.contentHeight - notes.height);
+                                notes.contentY = Math.max(0, Math.min(maxScroll, notes.contentY - dy));
+                            }
                         }
 
                         delegate: Rectangle {
