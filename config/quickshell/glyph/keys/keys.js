@@ -69,7 +69,7 @@ var KEYBINDINGS = [
     { cat: "media & sys", desc: "OCR Text Extraction", keys: ["SUPER", "CTRL", "Print"], detail: "Select region, copy recognized text to clipboard" },
     { cat: "media & sys", desc: "Record Screen (Audio+Video)", keys: ["SUPER", "ALT", "R"], detail: "gpu-screen-recorder with audio" },
     { cat: "media & sys", desc: "Record Screen (Silent)", keys: ["CTRL", "ALT", "R"], detail: "gpu-screen-recorder video capture" },
-    { cat: "media & sys", desc: "Record Region", keys: ["SUPER", "SHIFT", "ALT", "R"], detail: "gpu-screen-recorder selected box" },
+    { cat: "media & sys", desc: "Record Region", keys: ["SUPER", "SHIFT", "R"], detail: "gpu-screen-recorder selected box (also Super+Shift+Alt+R)" },
     { cat: "media & sys", desc: "Color Picker", keys: ["SUPER", "SHIFT", "C"], detail: "hyprpicker magnifier copy hex" },
     { cat: "media & sys", desc: "Volume Up / Down", keys: ["Fn / Volume"], detail: "XF86AudioRaiseVolume / LowerVolume" },
     { cat: "media & sys", desc: "Mute Audio / Mic", keys: ["Fn / Mute"], detail: "XF86AudioMute / MicMute / F4" },

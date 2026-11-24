@@ -12,26 +12,26 @@ BACKUP="$HOME/.dots-backup-$(date +%F_%H-%M-%S)"
 # Void Linux XBPS packages
 XBPS=(
     # base & core
-    base-devel git curl jq python3 python3-dbus dbus elogind seatd polkit
+    base-devel git curl jq python3 python3-dbus dbus elogind polkit
     wayland wayland-protocols xorg-server-xwayland
     # session & desktop
-    hyprland hypridle xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xdg-desktop-portal-wlr
+    hyprland hypridle xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
     quickshell polkit-gnome gnome-keyring geoclue2 upower xdg-user-dirs firefox
     # graphics & vulkan
     mesa-dri mesa-vulkan-intel vulkan-loader
     # audio, network, bluetooth & power
-    pipewire wireplumber alsa-pipewire libspa-bluetooth lsp-plugins-lv2 pulsemixer alsa-utils playerctl pamixer
+    pipewire wireplumber alsa-pipewire libspa-bluetooth lsp-plugins-lv2 alsa-utils playerctl
     NetworkManager bluez blueman power-profiles-daemon
     # utilities & IPC
     brightnessctl wl-clipboard cliphist grim slurp swappy ImageMagick libvips qalculate
     gpu-screen-recorder intel-media-driver libva-utils libnotify trash-cli
     inotify-tools socat udiskie wtype file xdg-utils psmisc procps-ng
     # terminal, CLI tools & developer environment
-    foot alacritty zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions
+    foot zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions
     fzf bat fd ripgrep gum tesseract-ocr tesseract-ocr-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
-    tree lazydocker calcurse vsv yt-dlp nodejs github-cli chafa resvg ffmpegthumbnailer unar xz 7zip unzip
-    # TUI audio & network managers
-    wiremix impala bluetuith
+    lazydocker calcurse vsv yt-dlp nodejs github-cli chafa resvg ffmpegthumbnailer xz 7zip unzip
+    # TUI audio manager
+    wiremix
     # Qt6 runtime
     qt6-wayland qt6-declarative qt6-svg qt6-shadertools qt6-imageformats qt6ct
     # apps
