@@ -92,6 +92,14 @@ LINKS=(
 
 say() { printf '\e[38;2;215;25;33m●\e[0m %s\n' "$*"; }
 
+as_root() {
+    if [ -n "${SUDOPASS:-}" ]; then
+        echo "$SUDOPASS" | sudo -S "$@"
+    else
+        sudo "$@"
+    fi
+}
+
 is_void() { [ -f /etc/os-release ] && grep -qi "void" /etc/os-release; }
 is_arch() { [ -f /etc/os-release ] && grep -qi "arch" /etc/os-release; }
 
@@ -106,13 +114,13 @@ packages() {
         done
         if [ ${#to_install[@]} -gt 0 ]; then
             say "installing missing packages: ${to_install[*]}"
-            sudo xbps-install -Sy "${to_install[@]}" || say "xbps: some packages failed or already installed"
+            as_root xbps-install -Sy "${to_install[@]}" || say "xbps: some packages failed or already installed"
         else
             say "all required Void packages are already installed"
         fi
     elif is_arch; then
         say "pacman (Arch Linux)"
-        sudo pacman -Syu --needed "${PACMAN[@]}"
+        as_root pacman -Syu --needed "${PACMAN[@]}"
     else
         say "unknown distro: skipping package installation (use --links for symlinks only)"
     fi
@@ -122,15 +130,15 @@ services() {
     say "services & udev rules"
 
     # Dynamic power profile switching on AC (performance) / Battery (balanced)
-    sudo cp "$DOTS/config/scripts/power-profile-switch" /usr/local/bin/power-profile-switch
-    sudo chmod +x /usr/local/bin/power-profile-switch
-    sudo cp "$DOTS/config/udev/99-power-switch.rules" /etc/udev/rules.d/99-power-switch.rules
+    as_root cp "$DOTS/config/scripts/power-profile-switch" /usr/local/bin/power-profile-switch
+    as_root chmod +x /usr/local/bin/power-profile-switch
+    as_root cp "$DOTS/config/udev/99-power-switch.rules" /etc/udev/rules.d/99-power-switch.rules
 
     # ydotool / uinput device access
     echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' \
-        | sudo tee /etc/udev/rules.d/70-glyph-uinput.rules >/dev/null
-    sudo udevadm control --reload 2>/dev/null || true
-    sudo udevadm trigger 2>/dev/null || true
+        | as_root tee /etc/udev/rules.d/70-glyph-uinput.rules >/dev/null
+    as_root udevadm control --reload 2>/dev/null || true
+    as_root udevadm trigger 2>/dev/null || true
 
     if is_void; then
         say "configuring runit services (Void Linux)"
@@ -138,20 +146,20 @@ services() {
         for sv in "${svs[@]}"; do
             if [ -d "/etc/sv/$sv" ] && [ ! -L "/var/service/$sv" ]; then
                 say "enabling service: $sv"
-                sudo ln -sf "/etc/sv/$sv" /var/service/
+                as_root ln -sf "/etc/sv/$sv" /var/service/
             fi
         done
         # Ensure user is in required groups
-        sudo usermod -aG video,audio,input "$USER" 2>/dev/null || true
+        as_root usermod -aG video,audio,input "$USER" 2>/dev/null || true
     elif is_arch; then
         say "configuring systemd services (Arch Linux)"
-        sudo systemctl enable NetworkManager bluetooth power-profiles-daemon
-        systemctl is-enabled -q display-manager.service 2>/dev/null || sudo systemctl enable sddm 2>/dev/null || true
+        as_root systemctl enable NetworkManager bluetooth power-profiles-daemon
+        systemctl is-enabled -q display-manager.service 2>/dev/null || as_root systemctl enable sddm 2>/dev/null || true
         systemctl --user enable pipewire-pulse.socket wireplumber ydotool 2>/dev/null || true
-        sudo cp "$DOTS/config/systemd/power-profile-switch.service" /etc/systemd/system/power-profile-switch.service
-        sudo systemctl daemon-reload 2>/dev/null || true
-        sudo systemctl enable power-profile-switch.service 2>/dev/null || true
-        sudo usermod -aG video "$USER" 2>/dev/null || true
+        as_root cp "$DOTS/config/systemd/power-profile-switch.service" /etc/systemd/system/power-profile-switch.service
+        as_root systemctl daemon-reload 2>/dev/null || true
+        as_root systemctl enable power-profile-switch.service 2>/dev/null || true
+        as_root usermod -aG video "$USER" 2>/dev/null || true
     fi
 
     command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update || true
@@ -228,13 +236,13 @@ SSH_SNIP
 greeter() {
     say "sddm: glyph theme"
     [ -d /usr/share/sddm/themes ] || { say "sddm isn't installed, skipping the theme"; return 0; }
-    sudo rm -rf /usr/share/sddm/themes/glyph
-    sudo cp -rT "$DOTS/config/sddm/glyph" /usr/share/sddm/themes/glyph
-    sudo rm -f /usr/share/sddm/themes/glyph/fonts
-    sudo cp -rT "$DOTS/config/fonts" /usr/share/sddm/themes/glyph/fonts
-    sudo chmod -R a+rX /usr/share/sddm/themes/glyph
-    sudo mkdir -p /etc/sddm.conf.d
-    printf '[Theme]\nCurrent=glyph\n\n[General]\nInputMethod=\n' | sudo tee /etc/sddm.conf.d/zz-glyph.conf >/dev/null
+    as_root rm -rf /usr/share/sddm/themes/glyph
+    as_root cp -rT "$DOTS/config/sddm/glyph" /usr/share/sddm/themes/glyph
+    as_root rm -f /usr/share/sddm/themes/glyph/fonts
+    as_root cp -rT "$DOTS/config/fonts" /usr/share/sddm/themes/glyph/fonts
+    as_root chmod -R a+rX /usr/share/sddm/themes/glyph
+    as_root mkdir -p /etc/sddm.conf.d
+    printf '[Theme]\nCurrent=glyph\n\n[General]\nInputMethod=\n' | as_root tee /etc/sddm.conf.d/zz-glyph.conf >/dev/null
     if grep -qsE '^\s*Current=' /etc/sddm.conf && ! grep -qsE '^\s*Current=glyph\s*$' /etc/sddm.conf; then
         say "/etc/sddm.conf sets its own theme and wins over conf.d: set Current=glyph there"
     fi
