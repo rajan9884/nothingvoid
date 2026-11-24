@@ -28,9 +28,21 @@ Singleton {
     readonly property bool muted: sink?.audio?.muted ?? true
     readonly property bool micOn: !(mic?.audio?.muted ?? true)
     function setVol(v) {
-        if (!sink?.audio) return;
-        sink.audio.muted = false;
-        sink.audio.volume = Math.max(0, Math.min(1, v));
+        const target = Math.max(0, Math.min(1, v));
+        if (sink?.audio) {
+            sink.audio.muted = false;
+            sink.audio.volume = target;
+        } else {
+            Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", target.toFixed(2)]);
+            Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"]);
+        }
+    }
+    function toggleMute() {
+        if (sink?.audio) {
+            sink.audio.muted = !sink.audio.muted;
+        } else {
+            Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
+        }
     }
     // someone listening to mic — center of icon in bar turns red
     PwNodeLinkTracker { id: micUse; node: root.mic }

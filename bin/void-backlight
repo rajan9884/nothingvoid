@@ -21,6 +21,14 @@ save_backlight() {
 }
 
 restore_backlight() {
+    # Wait up to 5 seconds for backlight devices to become available
+    for i in $(seq 1 50); do
+        if ls /sys/class/backlight/* >/dev/null 2>&1; then
+            break
+        fi
+        sleep 0.1
+    done
+
     for dev_path in /sys/class/backlight/*; do
         [ -e "$dev_path" ] || continue
         dev="$(basename "$dev_path")"

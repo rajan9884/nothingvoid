@@ -37,9 +37,11 @@ PanelWindow {
             extra: `${e.id} ${e.genericName} ${(e.keywords ?? []).join(" ")}`.toLowerCase(),
             entry: e,
             run: () => {
+                const args = (e.command || []).filter(w => !/^%[a-zA-Z]$/.test(w));
                 if (e.runInTerminal) {
-                    const args = (e.command || []).filter(w => !/^%[a-zA-Z]$/.test(w));
                     Quickshell.execDetached(["foot", "-e", ...args]);
+                } else if (args.length > 0) {
+                    Quickshell.execDetached(args);
                 } else {
                     e.execute();
                 }

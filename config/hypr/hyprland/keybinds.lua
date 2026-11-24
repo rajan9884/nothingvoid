@@ -198,13 +198,13 @@ hl.bind(vars.kbTodoWs, fn.toggle_special("todo"))
 -- Apps
 hl.bind(vars.kbTerminal, function() hl.exec_cmd(vars.terminal) end) -- SUPER + Return
 hl.bind("SUPER + Q", function() hl.exec_cmd(vars.terminal) end) -- fallback terminal
-hl.bind(vars.kbBrowser, hl.dsp.exec_cmd(vars.browser)) -- SUPER + SHIFT + B
-hl.bind("SUPER + SHIFT + ALT + B", hl.dsp.exec_cmd(vars.browser .. " --incognito"))
-hl.bind("SUPER + B", hl.dsp.exec_cmd("foot -e btop"))
+hl.bind(vars.kbBrowser, function() hl.exec_cmd(vars.browser) end) -- SUPER + SHIFT + B
+hl.bind("SUPER + SHIFT + ALT + B", function() hl.exec_cmd(vars.browser .. " --incognito") end)
+hl.bind("SUPER + B", function() hl.exec_cmd("foot -e btop") end)
 hl.bind(vars.kbEditor, function() if vars.apps.editor then hl.exec_cmd(vars.apps.editor) end end)
-hl.bind(vars.kbFileExplorer, hl.dsp.exec_cmd(vars.fileExplorer)) -- SUPER + E
-hl.bind("SUPER + SHIFT + F", hl.dsp.exec_cmd("strata"))
-hl.bind("CTRL + ALT + V", hl.dsp.exec_cmd(vars.audioSettings))
+hl.bind(vars.kbFileExplorer, function() hl.exec_cmd(vars.fileExplorer) end) -- SUPER + E
+hl.bind("SUPER + SHIFT + F", function() hl.exec_cmd("strata") end)
+hl.bind("CTRL + ALT + V", function() hl.exec_cmd(vars.audioSettings) end)
 
 -- Utilities
 hl.bind("Print", hl.dsp.global("shell:shot"))

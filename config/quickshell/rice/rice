@@ -75,7 +75,17 @@ stop() {
 case $1 in
     "") echo "$cur" ;;
     list) for f in "$q"/*/rice.json; do basename "$(dirname "$f")"; done ;;
-    start) [ -n "$(pids "$cur")" ] && exit 0; mkdir -p "$state"; term "$cur"; exec qs -p "$q/$cur" -d ;;
+    start)
+        [ -n "$(pids "$cur")" ] && exit 0
+        mkdir -p "$state"
+        term "$cur"
+        # Wait up to 3 seconds for PipeWire audio daemon if void-audio-init is starting it
+        for _ in $(seq 1 30); do
+            [ -e "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pipewire-0" ] && break
+            sleep 0.1
+        done
+        exec qs -p "$q/$cur" -d
+        ;;
     restart) term "$cur"; stop "$cur"; hyprctl reload >/dev/null; exec qs -p "$q/$cur" -d ;; # reload removes stuck hypr error badge
     kill) stop "$cur" ;;
     switch)

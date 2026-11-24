@@ -5,17 +5,18 @@ hl.on("hyprland.start", function()
     -- Sync Wayland and desktop environment to DBus
     hl.exec_cmd("dbus-update-activation-environment --all")
 
-    -- Shell: the one selected in rice
-    hl.exec_cmd(vars.rice .. " start")
-
     -- in nested session system daemons already run outside
     if vars.nested then return end
 
     -- Authentic Void audio stack (PipeWire, WirePlumber, PipeWire-Pulse, ALSA mixer)
+    -- Must start before desktop shell and clients so PipeWire sockets & sinks exist
     hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/void-audio-init")
 
     -- Restore hardware display brightness state
     hl.exec_cmd("void-backlight restore")
+
+    -- Shell: the one selected in rice
+    hl.exec_cmd(vars.rice .. " start")
 
     -- Keyring and auth
     hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")

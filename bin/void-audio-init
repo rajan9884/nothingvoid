@@ -88,13 +88,20 @@ if [ -f "$HOME/.config/pipewire/void-speaker-tuning.conf" ]; then
     fi
 fi
 
-# Ensure default audio source is unmuted and active
+# Ensure default audio source & sink are unmuted and active
 if command -v wpctl >/dev/null 2>&1; then
     dmic_id="$(timeout 2s wpctl status 2>/dev/null | awk '/Digital Microphone/ {gsub(/[^0-9]/, "", $1); if ($1 != "") {print $1; exit}}')"
     if [ -n "$dmic_id" ]; then
         timeout 2s wpctl set-default "$dmic_id" >/dev/null 2>&1 || true
     fi
     timeout 2s wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0 >/dev/null 2>&1 || true
+
+    # Ensure speaker / default sink is unmuted and volume is audible (> 0)
+    timeout 2s wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 >/dev/null 2>&1 || true
+    sink_vol="$(timeout 2s wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{print $2}')"
+    if [ -z "$sink_vol" ] || [ "$sink_vol" = "0.00" ]; then
+        timeout 2s wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.65 >/dev/null 2>&1 || true
+    fi
 fi
 
 # Ensure dynamic headphone jack monitor is running in background

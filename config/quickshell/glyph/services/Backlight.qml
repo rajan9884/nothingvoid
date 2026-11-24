@@ -37,7 +37,7 @@ Singleton {
         set(Math.pow(Math.max(0, Math.min(steps, Math.round(Math.pow(value, 0.25) * steps) + d)) / steps, 4));
         moved();
     }
-    Timer { id: sync; interval: 300; onTriggered: root.read() }
+    Timer { id: sync; interval: 300; onTriggered: { root.read(); Quickshell.execDetached(["void-backlight", "save"]); } }
     GlobalShortcut { appid: "shell"; name: "briUp"; description: "brightness +"; onPressed: root.step(1) }
     GlobalShortcut { appid: "shell"; name: "briDown"; description: "brightness −"; onPressed: root.step(-1) }
 

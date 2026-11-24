@@ -236,8 +236,17 @@ PanelWindow {
     Component {
         id: soundC
         Icon {
-            text: Sys.muted ? "\u{F075F}" : "\u{F057E}"
+            text: Sys.muted || Sys.vol === 0 ? "\u{F075F}" : (Sys.vol < 0.33 ? "\u{F0580}" : (Sys.vol < 0.66 ? "\u{F057F}" : "\u{F057E}"))
             Notch { onNotch: d => Sys.setVol(Sys.vol + d * 0.05) }
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton | Qt.MiddleButton
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton || mouse.button === Qt.MiddleButton) {
+                        Sys.toggleMute();
+                    }
+                }
+            }
         }
     }
     Component {
