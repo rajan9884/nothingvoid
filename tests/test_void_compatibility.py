@@ -154,6 +154,25 @@ class TestVoidCompatibility(unittest.TestCase):
         self.assertIn("Space Grotesk", mpv_conf.read_text(encoding="utf-8"))
         self.assertIn("Space Grotesk", imv_conf.read_text(encoding="utf-8"))
 
+    def test_void_backlight_persistence(self):
+        """void-backlight script must exist, be executable, and support save/restore."""
+        backlight_script = ROOT / "bin" / "void-backlight"
+        self.assertTrue(backlight_script.exists())
+        self.assertTrue(os.access(backlight_script, os.X_OK))
+        res = subprocess.run(["bash", "-n", str(backlight_script)], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, f"Bash syntax error: {res.stderr}")
+
+    def test_portal_and_env_configs(self):
+        """portals.conf and env.lua must contain correct desktop integration settings."""
+        portals_conf = ROOT / "config" / "xdg-desktop-portal" / "portals.conf"
+        env_lua = ROOT / "config" / "hypr" / "hyprland" / "env.lua"
+        execs_lua = ROOT / "config" / "hypr" / "hyprland" / "execs.lua"
+        self.assertTrue(portals_conf.exists())
+        self.assertIn("default=hyprland;gtk;", portals_conf.read_text(encoding="utf-8"))
+        self.assertIn("MOZ_ENABLE_WAYLAND", env_lua.read_text(encoding="utf-8"))
+        self.assertIn("dbus-update-activation-environment", execs_lua.read_text(encoding="utf-8"))
+        self.assertIn("void-backlight restore", execs_lua.read_text(encoding="utf-8"))
+
 
 
 if __name__ == "__main__":

@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Authentic Void Linux backlight state manager for Nothing OS / Void Linux
+# Used by /etc/rc.local (restore), /etc/rc.shutdown (save), Hyprland execs, and user commands.
+
+set -euo pipefail
+
+STATE_DIR="/var/lib/backlight"
+mkdir -p "$STATE_DIR" 2>/dev/null || true
+
+save_backlight() {
+    for dev_path in /sys/class/backlight/*; do
+        [ -e "$dev_path" ] || continue
+        dev="$(basename "$dev_path")"
+        if [ -r "$dev_path/brightness" ]; then
+            val="$(cat "$dev_path/brightness")"
+            if [ -n "$val" ] && [ "$val" -ge 1 ] 2>/dev/null; then
+                echo "$val" > "$STATE_DIR/$dev" 2>/dev/null || true
+            fi
+        fi
+    done
+}
+
+restore_backlight() {
+    for dev_path in /sys/class/backlight/*; do
+        [ -e "$dev_path" ] || continue
+        dev="$(basename "$dev_path")"
+        state_file="$STATE_DIR/$dev"
+        max_val=400
+        if [ -r "$dev_path/max_brightness" ]; then
+            max_val="$(cat "$dev_path/max_brightness")"
+        fi
+
+        target_val=""
+        if [ -r "$state_file" ]; then
+            saved="$(cat "$state_file" 2>/dev/null || true)"
+            if [ -n "$saved" ] && [ "$saved" -ge 1 ] 2>/dev/null && [ "$saved" -le "$max_val" ] 2>/dev/null; then
+                target_val="$saved"
+            fi
+        fi
+
+        # Fallback to sane 40% if no saved state
+        if [ -z "$target_val" ]; then
+            target_val=$(( max_val * 40 / 100 ))
+        fi
+
+        if [ -w "$dev_path/brightness" ]; then
+            echo "$target_val" > "$dev_path/brightness" 2>/dev/null || true
+        elif command -v brightnessctl >/dev/null 2>&1; then
+            brightnessctl -q -d "$dev" set "$target_val" >/dev/null 2>&1 || true
+        fi
+    done
+}
+
+case "${1:-restore}" in
+    save)
+        save_backlight
+        ;;
+    restore)
+        restore_backlight
+        ;;
+    get)
+        for dev_path in /sys/class/backlight/*; do
+            [ -e "$dev_path" ] || continue
+            cat "$dev_path/brightness" 2>/dev/null || true
+            exit 0
+        done
+        ;;
+    *)
+        if [ -n "${1:-}" ]; then
+            if command -v brightnessctl >/dev/null 2>&1; then
+                brightnessctl -q set "$1"
+                save_backlight
+            fi
+        else
+            echo "Usage: void-backlight {save|restore|get|<percentage>}"
+            exit 1
+        fi
+        ;;
+esac

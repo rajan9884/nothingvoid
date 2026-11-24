@@ -116,6 +116,8 @@ LINKS=(
     "bin/void-audio-input-mute                  .local/bin/void-audio-input-mute"
     "bin/void-audio-input-set-default           .local/bin/void-audio-input-set-default"
     "bin/void-audio-output-sink                 .local/bin/void-audio-output-sink"
+    # backlight state persistence
+    "bin/void-backlight                         .local/bin/void-backlight"
     # on-demand service toggles & custom package management
     "bin/void-warp                              .local/bin/void-warp"
     "bin/void-ssh                               .local/bin/void-ssh"
@@ -169,6 +171,10 @@ services() {
     as_root cp "$DOTS/config/scripts/power-profile-switch" /usr/local/bin/power-profile-switch
     as_root chmod +x /usr/local/bin/power-profile-switch
     as_root cp "$DOTS/config/udev/99-power-switch.rules" /etc/udev/rules.d/99-power-switch.rules
+
+    # System backlight and audio helpers for runit (/etc/rc.local, /etc/rc.shutdown)
+    as_root ln -sfn "$DOTS/bin/void-backlight" /usr/local/bin/void-backlight
+    as_root ln -sfn "$DOTS/bin/void-audio-init" /usr/local/bin/void-audio-init
 
     # Symlink tesseract -> tesseract-ocr if needed
     if command -v tesseract-ocr >/dev/null 2>&1 && ! command -v tesseract >/dev/null 2>&1; then
