@@ -173,6 +173,16 @@ class TestVoidCompatibility(unittest.TestCase):
         self.assertIn("dbus-update-activation-environment", execs_lua.read_text(encoding="utf-8"))
         self.assertIn("void-backlight restore", execs_lua.read_text(encoding="utf-8"))
 
+    def test_sddm_glyph_theme(self):
+        """SDDM glyph theme must exist with metadata, theme configuration, and Main.qml."""
+        sddm_dir = ROOT / "config" / "sddm" / "glyph"
+        self.assertTrue((sddm_dir / "Main.qml").exists())
+        self.assertTrue((sddm_dir / "metadata.desktop").exists())
+        self.assertTrue((sddm_dir / "theme.conf").exists())
+        metadata = (sddm_dir / "metadata.desktop").read_text(encoding="utf-8")
+        self.assertIn("Name=glyph", metadata)
+        self.assertIn("Theme-Id=glyph", metadata)
+
 
 
 if __name__ == "__main__":

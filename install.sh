@@ -16,7 +16,7 @@ XBPS=(
     wayland wayland-protocols xorg-server-xwayland
     # session & desktop
     hyprland hypridle xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
-    quickshell polkit-gnome gnome-keyring geoclue2 upower xdg-user-dirs firefox
+    sddm xorg-minimal quickshell polkit-gnome gnome-keyring geoclue2 upower xdg-user-dirs firefox
     # graphics & vulkan
     mesa-dri mesa-vulkan-intel vulkan-loader
     # audio, network, bluetooth & power
@@ -189,7 +189,12 @@ services() {
 
     if is_void; then
         say "configuring runit services (Void Linux)"
-        local svs=(dbus elogind polkitd NetworkManager bluetoothd power-profiles-daemon udevd)
+        # Disable legacy greetd if present
+        if [ -L "/var/service/greetd" ]; then
+            say "disabling legacy greetd"
+            as_root rm -f /var/service/greetd
+        fi
+        local svs=(dbus elogind polkitd NetworkManager bluetoothd power-profiles-daemon udevd sddm)
         for sv in "${svs[@]}"; do
             if [ -d "/etc/sv/$sv" ] && [ ! -L "/var/service/$sv" ]; then
                 say "enabling service: $sv"
