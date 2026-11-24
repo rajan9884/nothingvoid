@@ -185,8 +185,8 @@ links() {
     for l in "${LINKS[@]}"; do
         read -r src dst <<<"$l"
         src="$DOTS/$src" dst="$HOME/$dst"
-        [ "$(readlink "$dst" 2>/dev/null)" = "$src" ] && continue
         if [ -e "$dst" ] || [ -L "$dst" ]; then
+            [ "$(realpath "$dst" 2>/dev/null)" = "$(realpath "$src" 2>/dev/null)" ] && continue
             mkdir -p "$BACKUP/$(dirname "${dst#"$HOME"/}")"
             mv "$dst" "$BACKUP/${dst#"$HOME"/}"
         fi
