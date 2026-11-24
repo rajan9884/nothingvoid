@@ -32,7 +32,15 @@ PanelWindow {
     }
     // open list: "wifi" | "bt" — under pills (Picker), "rec" — under tiles (Rec), "" — nothing
     property string pick: ""
-    onOpenChanged: if (open) Sys.earRun([]); else pick = ""
+    onOpenChanged: {
+        if (open) {
+            Sys.earRun([]);
+            panel.forceActiveFocus();
+        } else {
+            pick = "";
+            notes.sel = -1;
+        }
+    }
     // cursor 500ms outside panel and Hot strip — close. seen: Hyprland doesn't give cursor of fresh surface until mouse moves —
     // before first movement unknown where it is, panel waits (otherwise with still cursor opened and immediately closed)
     Timer { interval: 500; running: root.open && root.peeked && seen.hovered && !keep.hovered && !edge.hovered; onTriggered: root.close() }
@@ -82,7 +90,78 @@ PanelWindow {
                 color: Theme.s1
                 border { width: 1; color: Theme.s2 }
                 focus: true
-                Keys.onEscapePressed: root.close()
+                Keys.onPressed: e => {
+                    const ctrl = e.modifiers & Qt.ControlModifier;
+                    const shift = e.modifiers & Qt.ShiftModifier;
+                    const inInput = root.pick !== "";
+
+                    if (e.key === Qt.Key_Escape) {
+                        root.close();
+                        e.accepted = true;
+                        return;
+                    }
+
+                    if (inInput) return;
+
+                    if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && e.key === Qt.Key_J) || e.key === Qt.Key_J) {
+                        if (notes.count > 0) {
+                            notes.sel = notes.sel < 0 ? 0 : Math.min(notes.count - 1, notes.sel + 1);
+                            notes.positionViewAtIndex(notes.sel, ListView.Contain);
+                            e.accepted = true;
+                        }
+                    } else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && e.key === Qt.Key_K) || e.key === Qt.Key_K) {
+                        if (notes.count > 0) {
+                            notes.sel = notes.sel <= 0 ? 0 : notes.sel - 1;
+                            notes.positionViewAtIndex(notes.sel, ListView.Contain);
+                            e.accepted = true;
+                        }
+                    } else if (e.key === Qt.Key_PageDown || (ctrl && e.key === Qt.Key_D)) {
+                        if (notes.count > 0) {
+                            notes.sel = Math.min(notes.count - 1, (notes.sel < 0 ? 0 : notes.sel) + 3);
+                            notes.positionViewAtIndex(notes.sel, ListView.Contain);
+                            e.accepted = true;
+                        }
+                    } else if (e.key === Qt.Key_PageUp || (ctrl && e.key === Qt.Key_U)) {
+                        if (notes.count > 0) {
+                            notes.sel = Math.max(0, (notes.sel < 0 ? 0 : notes.sel) - 3);
+                            notes.positionViewAtIndex(notes.sel, ListView.Contain);
+                            e.accepted = true;
+                        }
+                    } else if (e.key === Qt.Key_Home) {
+                        if (notes.count > 0) {
+                            notes.sel = 0;
+                            notes.positionViewAtIndex(0, ListView.Beginning);
+                            e.accepted = true;
+                        }
+                    } else if (e.key === Qt.Key_End) {
+                        if (notes.count > 0) {
+                            notes.sel = notes.count - 1;
+                            notes.positionViewAtIndex(notes.sel, ListView.End);
+                            e.accepted = true;
+                        }
+                    } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
+                        if (notes.sel >= 0 && notes.sel < notes.count) {
+                            const it = notes.model[notes.sel];
+                            if (it) {
+                                it.actions?.find(a => a.identifier === "default")?.invoke();
+                                if (it.tracked) it.dismiss();
+                            }
+                            e.accepted = true;
+                        }
+                    } else if (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace || e.key === Qt.Key_D || e.key === Qt.Key_X) {
+                        if (notes.sel >= 0 && notes.sel < notes.count) {
+                            const it = notes.model[notes.sel];
+                            if (it && it.tracked) it.dismiss();
+                            e.accepted = true;
+                        }
+                    } else if (e.key === Qt.Key_C || (ctrl && e.key === Qt.Key_Delete)) {
+                        if (Notes.list.length > 0) {
+                            Notes.clear();
+                            notes.sel = -1;
+                            e.accepted = true;
+                        }
+                    }
+                }
                 MouseArea { anchors.fill: parent } // click on panel doesn't close
 
                 Column {
@@ -308,12 +387,15 @@ PanelWindow {
                     Item {
                         width: parent.width
                         height: 20
-                        Lb { x: 6; text: `notifications · ${Notes.list.length}` }
+                        Lb {
+                            x: 6
+                            text: `notifications · ${Notes.list.length}${notes.sel >= 0 ? ` [${notes.sel + 1}/${notes.count}]` : ""}`
+                        }
                         Lb {
                             anchors.right: parent.right
                             rightPadding: 6
                             visible: Notes.list.length > 0
-                            text: "clear all"
+                            text: notes.sel >= 0 ? "del dismiss · c clear" : "clear all"
                             color: Theme.fg
                             TapHandler { onTapped: { root.pin(); Notes.clear(); } }
                         }
@@ -337,27 +419,45 @@ PanelWindow {
                         pixelAligned: true
                         reuseItems: true
                         cacheBuffer: 800
-                        maximumFlickVelocity: 4000
-                        flickDeceleration: 1500
+                        maximumFlickVelocity: 6000
+                        flickDeceleration: 1200
+
+                        property int sel: -1
+                        onCountChanged: {
+                            if (count === 0) sel = -1;
+                            else if (sel >= count) sel = count - 1;
+                        }
 
                         WheelHandler {
                             orientation: Qt.Vertical
                             acceptedDevices: PointerDevice.TouchPad | PointerDevice.Mouse
                             onWheel: (event) => {
-                                const dy = event.pixelDelta.y !== 0 ? event.pixelDelta.y : (event.angleDelta.y * 0.8);
+                                const mult = event.pixelDelta.y !== 0 ? 3.5 : 1.5;
+                                const dy = (event.pixelDelta.y !== 0 ? event.pixelDelta.y : event.angleDelta.y) * mult;
                                 const maxScroll = Math.max(0, notes.contentHeight - notes.height);
                                 notes.contentY = Math.max(0, Math.min(maxScroll, notes.contentY - dy));
                             }
                         }
 
                         delegate: Rectangle {
+                            id: card
                             required property var modelData
+                            required property int index
                             readonly property var n: modelData
+                            readonly property bool isSelected: notes.sel === index
                             width: notes.width
                             height: body.height + 32
                             radius: Theme.corner(26)
-                            color: Theme.s2
-                            border { width: n.urgency === NotificationUrgency.Critical ? 1 : 0; color: Theme.red }
+                            color: isSelected ? Theme.s3 : Theme.s2
+                            border {
+                                width: n.urgency === NotificationUrgency.Critical ? 1 : (isSelected ? 1 : 0)
+                                color: n.urgency === NotificationUrgency.Critical ? Theme.red : Theme.fg
+                            }
+
+                            HoverHandler {
+                                id: cardHover
+                                onHoveredChanged: if (hovered) notes.sel = index
+                            }
 
                             Rectangle {
                                 x: 18
@@ -365,7 +465,7 @@ PanelWindow {
                                 width: 42
                                 height: 42
                                 radius: 21
-                                color: Theme.s3
+                                color: card.isSelected ? Theme.s2 : Theme.s3
                                 Icon { anchors.centerIn: parent; text: "\u{F009A}"; visible: !nicon.visible }
                                 Image {
                                     id: nicon
@@ -405,8 +505,9 @@ PanelWindow {
                             TapHandler {
                                 onTapped: {
                                     root.pin();
+                                    notes.sel = index;
                                     const it = n;
-                                    it.actions.find(a => a.identifier === "default")?.invoke();
+                                    it.actions?.find(a => a.identifier === "default")?.invoke();
                                     if (it.tracked) it.dismiss();
                                 }
                             }

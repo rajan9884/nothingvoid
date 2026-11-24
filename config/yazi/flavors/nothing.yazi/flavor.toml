@@ -1,6 +1,4 @@
-# vim:fileencoding=utf-8:foldmethod=marker
-
-# : Manager {{{
+#:schema https://yazi-rs.github.io/schemas/theme.json
 
 [mgr]
 cwd = { fg = "#b9162a", bold = true }
@@ -16,26 +14,14 @@ count_selected = { fg = "#000000", bg = "#ffffff" }
 border_symbol = "│"
 border_style = { fg = "#222222" }
 
-# : }}}
-
-# : Tabs {{{
-
 [tabs]
 active = { fg = "#000000", bg = "#b9162a", bold = true }
 inactive = { fg = "#dcdcdc", bg = "#222222" }
 sep_inner = { open = "", close = "" }
 sep_outer = { open = "", close = "" }
 
-# : }}}
-
-# : Indicator {{{
-
 [indicator]
 padding = { open = " ", close = " " }
-
-# : }}}
-
-# : Mode {{{
 
 [mode]
 normal_main = { fg = "#000000", bg = "#b9162a", bold = true }
@@ -44,10 +30,6 @@ select_main = { fg = "#000000", bg = "#dcdcdc", bold = true }
 select_alt = { fg = "#dcdcdc", bg = "#222222" }
 unset_main = { fg = "#dcdcdc", bg = "#222222", bold = true }
 unset_alt = { fg = "#222222", bg = "#000000" }
-
-# : }}}
-
-# : Status bar {{{
 
 [status]
 sep_left  = { open = "", close = "" }
@@ -60,19 +42,11 @@ progress_label = { fg = "#ffffff", bold = true }
 progress_normal = { fg = "#b9162a", bg = "#222222" }
 progress_error = { fg = "#b9162a", bg = "#222222" }
 
-# : }}}
-
-# : Input {{{
-
 [input]
 border = { fg = "#222222" }
 title = { fg = "#b9162a" }
 value = { fg = "#dcdcdc" }
 selected = { bg = "#222222", fg = "#ffffff" }
-
-# : }}}
-
-# : Confirm {{{
 
 [confirm]
 border = { fg = "#222222" }
@@ -81,52 +55,28 @@ body = { fg = "#dcdcdc" }
 btn_yes = { fg = "#000000", bg = "#b9162a", bold = true }
 btn_no = { fg = "#dcdcdc", bg = "#222222" }
 
-# : }}}
-
-# : Spot {{{
-
 [spot]
 border = { fg = "#222222" }
 title = { fg = "#b9162a" }
 tbl_col = { fg = "#b9162a" }
 tbl_cell = { fg = "#ffffff", bg = "#222222" }
 
-# : }}}
-
-# : Notify {{{
-
 [notify]
 title_info = { fg = "#dcdcdc" }
 title_warn = { fg = "#ffffff" }
 title_error = { fg = "#b9162a" }
 
-# : }}}
-
-# : Pick {{{
-
 [pick]
 border = { fg = "#222222" }
 active = { fg = "#000000", bg = "#b9162a", bold = true }
 
-# : }}}
-
-# : Completion {{{
-
 [cmp]
 border = { fg = "#222222" }
-
-# : }}}
-
-# : Tasks {{{
 
 [tasks]
 border = { fg = "#222222" }
 title = { fg = "#b9162a" }
 hovered = { fg = "#ffffff", bg = "#222222", bold = true }
-
-# : }}}
-
-# : Which {{{
 
 [which]
 mask = { bg = "#000000" }
@@ -137,19 +87,11 @@ desc = { fg = "#b9162a", italic = true }
 separator = "  "
 separator_style = { fg = "#222222" }
 
-# : }}}
-
-# : Help {{{
-
 [help]
 border = { fg = "#222222" }
 chord = { fg = "#b9162a" }
 action = { fg = "#dcdcdc" }
 hovered = { bg = "#222222", bold = true }
-
-# : }}}
-
-# : Filetype {{{
 
 [filetype]
 rules = [
@@ -169,10 +111,6 @@ rules = [
     { url = "*/", fg = "#dcdcdc", bold = true },
 ]
 
-# : }}}
-
-# : Icon {{{
-
 [icon]
 dirs = [
     { name = ".config", text = "", fg = "#b9162a" },
@@ -191,6 +129,7 @@ dirs = [
     { name = "Videos", text = "", fg = "#8d8d8d" },
 ]
 conds = [
+    # Special files
     { if = "orphan", text = "", fg = "#8d8d8d" },
     { if = "link", text = "", fg = "#8d8d8d" },
     { if = "block", text = "", fg = "#8d8d8d" },
@@ -199,10 +138,9 @@ conds = [
     { if = "sock", text = "", fg = "#8d8d8d" },
     { if = "sticky", text = "", fg = "#8d8d8d" },
     { if = "dummy", text = "", fg = "#b9162a" },
+    # Fallback
     { if = "dir & hovered", text = "", fg = "#b9162a" },
     { if = "dir", text = "", fg = "#8d8d8d" },
     { if = "exec", text = "", fg = "#b9162a" },
     { if = "!dir", text = "", fg = "#dcdcdc" },
 ]
-
-# : }}}
