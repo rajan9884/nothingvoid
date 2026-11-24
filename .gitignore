@@ -1,3 +1,7 @@
+# Python
+__pycache__/
+*.pyc
+
 # Personal: custom hypr binds and headphone photos
 config/hypr/user.lua
 config/quickshell/glyph/buds/*.png

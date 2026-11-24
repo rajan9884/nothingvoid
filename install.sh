@@ -19,10 +19,10 @@ XBPS=(
     # audio, network, bluetooth & power
     pipewire wireplumber NetworkManager bluez blueman power-profiles-daemon elogind
     # utilities
-    brightnessctl playerctl wl-clipboard cliphist grim slurp swappy ImageMagick libvips libqalculate
+    brightnessctl playerctl wl-clipboard cliphist grim slurp swappy ImageMagick libvips qalculate
     gpu-screen-recorder intel-media-driver libva-utils libnotify trash-cli
     # terminal & CLI tools
-    foot zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions fzf bat fd ripgrep gum tesseract tesseract-ocr-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
+    foot zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions fzf bat fd ripgrep gum tesseract-ocr tesseract-ocr-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
     # apps
     pavucontrol
     # fonts & icons
@@ -133,6 +133,11 @@ services() {
     as_root cp "$DOTS/config/scripts/power-profile-switch" /usr/local/bin/power-profile-switch
     as_root chmod +x /usr/local/bin/power-profile-switch
     as_root cp "$DOTS/config/udev/99-power-switch.rules" /etc/udev/rules.d/99-power-switch.rules
+
+    # Symlink tesseract -> tesseract-ocr if needed
+    if command -v tesseract-ocr >/dev/null 2>&1 && ! command -v tesseract >/dev/null 2>&1; then
+        as_root ln -sf "$(command -v tesseract-ocr)" /usr/local/bin/tesseract
+    fi
 
     # ydotool / uinput device access
     echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' \
