@@ -8,6 +8,9 @@ hl.on("hyprland.start", function()
     -- in nested session system daemons already run outside
     if vars.nested then return end
 
+    -- Authentic Void audio stack (PipeWire, WirePlumber, PipeWire-Pulse, ALSA mixer)
+    hl.exec_cmd("void-audio-init")
+
     -- Keyring and auth
     hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
     local polkit_agent = "/usr/libexec/polkit-gnome-authentication-agent-1"

@@ -12,21 +12,32 @@ BACKUP="$HOME/.dots-backup-$(date +%F_%H-%M-%S)"
 # Void Linux XBPS packages
 XBPS=(
     # base & core
-    base-devel git curl jq python3
+    base-devel git curl jq python3 python3-dbus dbus elogind seatd polkit
+    wayland wayland-protocols xorg-server-xwayland
     # session & desktop
-    hyprland hypridle xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+    hyprland hypridle xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xdg-desktop-portal-wlr
     quickshell polkit-gnome gnome-keyring geoclue2 upower xdg-user-dirs firefox
+    # graphics & vulkan
+    mesa-dri mesa-vulkan-intel vulkan-loader
     # audio, network, bluetooth & power
-    pipewire wireplumber NetworkManager bluez blueman power-profiles-daemon elogind
-    # utilities
-    brightnessctl playerctl wl-clipboard cliphist grim slurp swappy ImageMagick libvips qalculate
+    pipewire wireplumber alsa-pipewire libspa-bluetooth lsp-plugins-lv2 pulsemixer alsa-utils playerctl pamixer
+    NetworkManager bluez blueman power-profiles-daemon
+    # utilities & IPC
+    brightnessctl wl-clipboard cliphist grim slurp swappy ImageMagick libvips qalculate
     gpu-screen-recorder intel-media-driver libva-utils libnotify trash-cli
-    # terminal & CLI tools
-    foot zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions fzf bat fd ripgrep gum tesseract-ocr tesseract-ocr-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
+    inotify-tools socat udiskie wtype file xdg-utils psmisc procps-ng
+    # terminal, CLI tools & developer environment
+    foot alacritty zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions
+    fzf bat fd ripgrep gum tesseract-ocr tesseract-ocr-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
+    tree lazydocker calcurse vsv yt-dlp nodejs github-cli chafa resvg ffmpegthumbnailer unar xz 7zip unzip
+    # TUI audio & network managers
+    wiremix impala bluetuith
+    # Qt6 runtime
+    qt6-wayland qt6-declarative qt6-svg qt6-shadertools qt6-imageformats qt6ct
     # apps
-    pavucontrol
+    pavucontrol evince imv mpv
     # fonts & icons
-    nerd-fonts noto-fonts-cjk-sans noto-fonts-emoji papirus-icon-theme
+    fontconfig nerd-fonts noto-fonts-cjk-sans noto-fonts-emoji papirus-icon-theme
 )
 
 # Arch Linux Pacman packages (for cross-distro compatibility)
@@ -88,6 +99,24 @@ LINKS=(
     "config/scripts/wifi-enterprise             .local/bin/wifi-enterprise"
     "config/scripts/power-profile-switch        .local/bin/power-profile-switch"
     "config/scripts/gsr-record                  .local/bin/gsr-record"
+    # pipewire and authentic void audio stack
+    "config/pipewire                            .config/pipewire"
+    "bin/void-audio-init                        .local/bin/void-audio-init"
+    "bin/void-restart-audio                     .local/bin/void-restart-audio"
+    "bin/void-audio-jack-monitor                .local/bin/void-audio-jack-monitor"
+    "bin/void-audio-output-set-default          .local/bin/void-audio-output-set-default"
+    "bin/void-audio-output-volume               .local/bin/void-audio-output-volume"
+    "bin/void-audio-output-switch               .local/bin/void-audio-output-switch"
+    "bin/void-audio-source-switch               .local/bin/void-audio-source-switch"
+    "bin/void-audio-input-mute                  .local/bin/void-audio-input-mute"
+    "bin/void-audio-input-set-default           .local/bin/void-audio-input-set-default"
+    "bin/void-audio-output-sink                 .local/bin/void-audio-output-sink"
+    # on-demand service toggles & custom package management
+    "bin/void-warp                              .local/bin/void-warp"
+    "bin/void-ssh                               .local/bin/void-ssh"
+    "bin/void-docker                            .local/bin/void-docker"
+    "bin/vp-sync                                .local/bin/vp-sync"
+    "bin/xbps-src                               .local/bin/xbps-src"
 )
 
 say() { printf '\e[38;2;215;25;33m●\e[0m %s\n' "$*"; }
@@ -200,6 +229,11 @@ links() {
     echo glyph > "${XDG_STATE_HOME:-$HOME/.local/state}/rice/shell"
     mkdir -p "$HOME/Pictures/Wallpapers" # wallpaper picker reads from here
     fc-cache -f >/dev/null 2>&1 || true
+
+    # Ensure gpu-screen-recorder kms server has direct capture capabilities
+    if [ -f /usr/bin/gsr-kms-server ] && command -v setcap >/dev/null 2>&1; then
+        as_root setcap cap_sys_admin+ep /usr/bin/gsr-kms-server 2>/dev/null || true
+    fi
 
     # Dual-account github SSH config helper
     mkdir -p "$HOME/.ssh"

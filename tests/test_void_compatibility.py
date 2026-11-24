@@ -45,11 +45,50 @@ class TestVoidCompatibility(unittest.TestCase):
             self.assertTrue(full_path.exists(), f"Source path in LINKS missing: {full_path}")
 
     def test_scripts_executable(self):
-        """All scripts in config/scripts should be executable."""
+        """All scripts in config/scripts and bin should be executable."""
         scripts_dir = ROOT / "config" / "scripts"
         for script in scripts_dir.iterdir():
             if script.is_file():
                 self.assertTrue(os.access(script, os.X_OK), f"Script not executable: {script}")
+
+        bin_dir = ROOT / "bin"
+        if bin_dir.exists():
+            for script in bin_dir.iterdir():
+                if script.is_file():
+                    self.assertTrue(os.access(script, os.X_OK), f"Bin script not executable: {script}")
+
+    def test_aliases_contain_void_commands(self):
+        """config/shell/aliases must contain XBPS power aliases and service toggles."""
+        aliases_file = ROOT / "config" / "shell" / "aliases"
+        content = aliases_file.read_text(encoding="utf-8")
+        for expected in ["alias xi=", "alias xu=", "alias xclean=", "alias vp-sync=", "docker-on", "ssh-on", "warp-on"]:
+            self.assertIn(expected, content, f"Missing alias: {expected}")
+
+    def test_execs_lua_calls_void_audio_init(self):
+        """execs.lua must invoke void-audio-init on Hyprland startup."""
+        execs_lua = ROOT / "config" / "hypr" / "hyprland" / "execs.lua"
+        content = execs_lua.read_text(encoding="utf-8")
+        self.assertIn("void-audio-init", content)
+
+    def test_keybinds_rec_region(self):
+        """keybinds.lua must bind shell:recRegion."""
+        keybinds_lua = ROOT / "config" / "hypr" / "hyprland" / "keybinds.lua"
+        content = keybinds_lua.read_text(encoding="utf-8")
+        self.assertIn("shell:recRegion", content)
+
+    def test_quick_qml_smooth_scrolling(self):
+        """Quick.qml notifications ListView must have pixelAligned and WheelHandler for smooth scrolling."""
+        quick_qml = ROOT / "config" / "quickshell" / "glyph" / "quick" / "Quick.qml"
+        content = quick_qml.read_text(encoding="utf-8")
+        self.assertIn("pixelAligned: true", content)
+        self.assertIn("WheelHandler", content)
+
+    def test_sys_qml_safe_rec(self):
+        """Sys.qml must check slurp selection before starting gpu-screen-recorder."""
+        sys_qml = ROOT / "config" / "quickshell" / "glyph" / "Sys.qml"
+        content = sys_qml.read_text(encoding="utf-8")
+        self.assertIn("SEL=$(slurp", content)
+
 
     def test_void_execs_lua_handles_libexec(self):
         """execs.lua must check /usr/libexec for polkit and geoclue."""

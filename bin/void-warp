@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# void:summary=On-demand Cloudflare WARP service toggle
+set -euo pipefail
+
+cmd="${1:-toggle}"
+
+case "$cmd" in
+    start|on|up)
+        echo "Starting Cloudflare warp-svc on demand..."
+        if [ ! -L /var/service/warp-svc ]; then
+            sudo ln -sf /etc/sv/warp-svc /var/service/
+        fi
+        sudo rm -f /etc/sv/warp-svc/down
+        sudo sv up warp-svc 2>/dev/null || true
+        for _ in {1..15}; do
+            if [ -S /var/run/cloudflare-warp/warp_service.sock ] || pgrep -x warp-svc >/dev/null 2>&1; then
+                break
+            fi
+            sleep 0.2
+        done
+        warp-cli status 2>/dev/null || true
+        echo "warp-svc is active."
+        ;;
+    stop|off|down)
+        echo "Stopping Cloudflare warp-svc to free memory..."
+        warp-cli disconnect 2>/dev/null || true
+        sudo touch /etc/sv/warp-svc/down 2>/dev/null || true
+        sudo sv down warp-svc 2>/dev/null || true
+        sudo rm -f /var/service/warp-svc
+        echo "warp-svc stopped and removed from active services."
+        ;;
+    status)
+        if pgrep -x warp-svc >/dev/null 2>&1; then
+            echo "warp-svc is RUNNING"
+            warp-cli status 2>/dev/null || true
+        else
+            echo "warp-svc is STOPPED (unlinked from /var/service)"
+        fi
+        ;;
+    toggle)
+        if pgrep -x warp-svc >/dev/null 2>&1; then
+            "$0" off
+        else
+            "$0" on
+        fi
+        ;;
+    *)
+        echo "Usage: void-warp [on|off|status|toggle]"
+        exit 1
+        ;;
+esac

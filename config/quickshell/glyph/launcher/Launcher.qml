@@ -34,7 +34,16 @@ PanelWindow {
         running: true
         onTriggered: root.apps = DesktopEntries.applications.values.filter(e => !e.noDisplay).map(e => ({
             id: e.id, name: e.name, src: root.icon(e.icon),
-            extra: `${e.id} ${e.genericName} ${(e.keywords ?? []).join(" ")}`.toLowerCase(), run: () => e.execute()
+            extra: `${e.id} ${e.genericName} ${(e.keywords ?? []).join(" ")}`.toLowerCase(),
+            entry: e,
+            run: () => {
+                if (e.runInTerminal) {
+                    const args = (e.command || []).filter(w => !/^%[a-zA-Z]$/.test(w));
+                    Quickshell.execDetached(["foot", "-e", ...args]);
+                } else {
+                    e.execute();
+                }
+            }
         })).sort((a, b) => a.name.localeCompare(b.name))
     }
     Connections {

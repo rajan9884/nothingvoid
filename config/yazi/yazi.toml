@@ -6,6 +6,9 @@ linemode = "size"
 show_hidden = true
 show_symlink = true
 
+[theme]
+theme = "nothing"
+
 [opener]
 edit = [
 	{ run = '${EDITOR:-nvim} %s', desc = "$EDITOR", block = true, for = "unix" },

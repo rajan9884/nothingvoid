@@ -323,7 +323,8 @@ PanelWindow {
                     ListView {
                         id: notes
                         width: parent.width
-                        height: Math.max(0, Math.min(shown, stage.height - 28 - 44 - y))
+                        property real maxH: Math.max(0, stage.height - 28 - 44 - y)
+                        height: Math.max(0, Math.min(shown, maxH))
                         visible: shown > 0
                         // smooth — by content (clear all, dismiss); ceiling immediately: Picker or player above don't push header off screen
                         property real shown: contentHeight
@@ -332,6 +333,18 @@ PanelWindow {
                         spacing: 10
                         model: Notes.list.slice().reverse()
                         boundsBehavior: Flickable.StopAtBounds
+                        pixelAligned: true
+                        reuseItems: true
+                        cacheBuffer: 800
+                        maximumFlickVelocity: 4000
+                        flickDeceleration: 1500
+
+                        WheelHandler {
+                            target: notes
+                            orientation: Qt.Vertical
+                            acceptedDevices: PointerDevice.TouchPad | PointerDevice.Mouse
+                            rotationScale: 1.2
+                        }
 
                         delegate: Rectangle {
                             required property var modelData
@@ -358,7 +371,8 @@ PanelWindow {
                                     visible: status === Image.Ready
                                     source: n.appIcon ? Quickshell.iconPath(n.appIcon, true) : ""
                                     sourceSize: Qt.size(24, 24)
-                                    layer.enabled: true
+                                    layer.enabled: status === Image.Ready && !!n.appIcon
+                                    layer.smooth: true
                                     layer.effect: Dm { step: 2 }
                                 }
                             }

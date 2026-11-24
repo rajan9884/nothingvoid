@@ -84,9 +84,18 @@ Singleton {
     // second time — stop. Area — slurp; cancelled selection — gsr won't start, rec will fix polling
     // LIBVA_DRIVER_NAME=iHD required for Intel Iris Xe hardware h264 encoding (intel-media-driver)
     function toggleRec() {
-        const w = Theme.state.recArea ? `-w region -region "$(slurp -f %wx%h+%x+%y)"` : `-w ${Hyprland.focusedMonitor?.name ?? "screen"}`;
-        sh(`if pkill -INT -f '^gpu-screen-recorder'; then notify-send -a "recorder" -i video-x-generic "Recording saved" "Saved to $(xdg-user-dir VIDEOS)"; else notify-send -a "recorder" -i video-x-generic "Recording started" "Screen recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder ${w} ${recArgs()} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"; fi`);
-        rec = !rec;
+        if (rec) {
+            sh(`pkill -INT -f '^gpu-screen-recorder' && notify-send -a "recorder" -i video-x-generic "Recording saved" "Saved to $(xdg-user-dir VIDEOS)"`);
+            rec = false;
+            return;
+        }
+        if (Theme.state.recArea) {
+            sh(`SEL=$(slurp -f "%wx%h+%x+%y" 2>/dev/null); if [ -n "$SEL" ]; then notify-send -a "recorder" -i video-x-generic "Recording started" "Region recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder -w "$SEL" ${recArgs()} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"; fi`);
+        } else {
+            const mon = Hyprland.focusedMonitor?.name ?? "screen";
+            sh(`notify-send -a "recorder" -i video-x-generic "Recording started" "Screen recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder -w "${mon}" ${recArgs()} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"`);
+        }
+        rec = true;
     }
     function toggleNight() { Rules.store.night = !night; Rules.night(); }
     function toggleAir() { Quickshell.execDetached(["rfkill", air ? "unblock" : "block", "all"]); air = !air; }
