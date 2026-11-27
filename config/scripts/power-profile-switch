@@ -2,11 +2,26 @@
 # Switch power profiles dynamically based on AC / Battery state
 set -euo pipefail
 
+set_intel_epp() {
+    local target="$1"
+    for f in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do
+        [ -w "$f" ] || continue
+        echo "$target" > "$f" 2>/dev/null || true
+    done
+    local boost="/sys/devices/system/cpu/intel_pstate/hwp_dynamic_boost"
+    if [ -w "$boost" ]; then
+        echo 1 > "$boost" 2>/dev/null || true
+    fi
+}
+
 online=$(cat /sys/class/power_supply/ACAD/online 2>/dev/null || cat /sys/class/power_supply/*/online 2>/dev/null | head -n 1 || echo 0)
 if [ "$online" = "1" ]; then
     /usr/bin/powerprofilesctl set performance
+    set_intel_epp performance
     logger -t power-switch "AC connected: switched to performance profile"
 else
     /usr/bin/powerprofilesctl set balanced
-    logger -t power-switch "Battery active: switched to balanced profile"
+    # Keep balanced platform TDP while avoiding sluggish balance_power frequency ramp on interactive bursts
+    set_intel_epp balance_performance
+    logger -t power-switch "Battery active: switched to balanced profile (balance_performance EPP)"
 fi

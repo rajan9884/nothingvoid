@@ -30,20 +30,16 @@ hl.on("hyprland.start", function()
     -- Shell: the one selected in rice
     hl.exec_cmd(vars.rice .. " start")
 
-    -- Keyring (polkit authentication agent is built into Quickshell glyph/polkit)
+    -- Keyring (polkit authentication agent is built into Quickshell glyph/polkit;
+    -- Bluetooth is handled natively via Quickshell.Bluetooth without resident blueman-applet/tray ~166MB RSS)
     hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
-
-    -- Bluetooth pairing agent: handles PIN/confirmation prompts for pairing.
-    -- Its SNI tray icon is filtered out in bar/SysTray.qml — bar uses Quickshell.Bluetooth natively.
-    -- Autostart duplicate suppressed via ~/.config/autostart/blueman.desktop (Hidden=true).
-    hl.exec_cmd("blueman-applet")
 
     -- Clipboard history
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
 
-    -- Auto delete trash 30 days old
-    hl.exec_cmd("trash-empty 30")
+    -- Auto delete trash 30 days old (non-interactive + closed stdin so it doesn't hang on tty)
+    hl.exec_cmd("trash-empty -f 30 </dev/null")
 
     -- Cursors
     hl.exec_cmd("hyprctl setcursor " .. vars.cursorTheme .. " " .. vars.cursorSize)

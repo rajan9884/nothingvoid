@@ -28,24 +28,31 @@ import "polkit"
 ShellRoot {
     id: shell
 
+    function callPanel(loader, fn) {
+        if (!loader.active) loader.active = true;
+        if (loader.item) loader.item[fn]();
+    }
+
     Launcher { id: launcher }
     Quick {
         id: quick
-        onPowerRequested: power.open()
-        onSettingsRequested: prefs.open()
+        onPowerRequested: callPanel(powerL, "open")
+        onSettingsRequested: callPanel(prefsL, "open")
         onPortalRequested: Sys.openPortal()
     }
-    Power { id: power }
-    Prefs { id: prefs; onWallRequested: walls.open() }
+    // Lazy-load modal overlays on first use so idle qs RAM/GPU stays lean
+    Loader { id: powerL; active: false; source: "power/Power.qml" }
+    Loader { id: prefsL; active: false; source: "prefs/Prefs.qml" }
+    Connections { target: prefsL.item; function onWallRequested() { callPanel(wallsL, "open"); } }
     Glyph {}
     Buds {}
-    Cal { id: cal }
-    Clip { id: clip }
-    Charms { id: charms }
+    Loader { id: calL; active: false; source: "cal/Cal.qml" }
+    Loader { id: clipL; active: false; source: "clip/Clip.qml" }
+    Loader { id: charmsL; active: false; source: "charms/Charms.qml" }
     Deck { id: deck }
-    Shot { id: shot }
-    Walls { id: walls }
-    Keys { id: keys }
+    Loader { id: shotL; active: false; source: "shot/Shot.qml" }
+    Loader { id: wallsL; active: false; source: "wall/Walls.qml" }
+    Loader { id: keysL; active: false; source: "keys/Keys.qml" }
     PolkitAgent { id: polkitAgent }
 
     Variants {
@@ -54,17 +61,16 @@ ShellRoot {
             id: s
             required property var modelData
             Back { screen: s.modelData }
-            // bar and home can be removed from screen (settings → display), wallpaper stays. Here, not in window: visible from own
-            // screen — loop (window recreated, screen changes)
-            Home { screen: s.modelData; visible: Theme.scr(s.modelData.name, "home") }
+            // bar and home can be removed from screen (settings → display), wallpaper stays. Hide home surface when windows occupy workspace to save fullscreen GPU buffers.
+            Home { screen: s.modelData; visible: Theme.scr(s.modelData.name, "home") && (Hyprland.monitorFor(s.modelData)?.activeWorkspace?.toplevels.values.length ?? 0) === 0 }
             Hot { screen: s.modelData; onTriggered: quick.peek() }
             Bar {
                 screen: s.modelData
                 visible: Theme.scr(s.modelData.name, "bar")
                 onMarkClicked: launcher.toggle()
                 onTrayClicked: quick.toggle()
-                onPowerClicked: power.visible ? power.close() : power.open()
-                onClockClicked: cal.toggle()
+                onPowerClicked: callPanel(powerL, powerL.item?.visible ? "close" : "open")
+                onClockClicked: callPanel(calL, "toggle")
             }
         }
     }
@@ -137,15 +143,15 @@ ShellRoot {
     Shortcut { name: "altar"; description: "deck: bottom dashboard"; onPressed: deck.toggle() }
     Shortcut { name: "quick"; description: "quick settings"; onPressed: quick.toggle() }
     Shortcut { name: "ward"; description: "quick settings"; onPressed: quick.toggle() } // Super+N at demonshot — same toggles
-    Shortcut { name: "settings"; description: "settings"; onPressed: prefs.toggle() }
-    Shortcut { name: "power"; description: "power menu"; onPressed: power.visible ? power.close() : power.open() }
-    Shortcut { name: "shot"; description: "screenshot"; onPressed: shot.open() }
+    Shortcut { name: "settings"; description: "settings"; onPressed: callPanel(prefsL, "toggle") }
+    Shortcut { name: "power"; description: "power menu"; onPressed: callPanel(powerL, powerL.item?.visible ? "close" : "open") }
+    Shortcut { name: "shot"; description: "screenshot"; onPressed: callPanel(shotL, "open") }
     Shortcut { name: "pact"; description: "vpn: cloudflare warp"; onPressed: Sys.toggleVpn() }
-    Shortcut { name: "clip"; description: "clipboard"; onPressed: clip.toggle() }
-    Shortcut { name: "charms"; description: "emoji, kaomoji, symbols"; onPressed: charms.toggle() }
-    Shortcut { name: "wall"; description: "wallpapers"; onPressed: walls.toggle() }
+    Shortcut { name: "clip"; description: "clipboard"; onPressed: callPanel(clipL, "toggle") }
+    Shortcut { name: "charms"; description: "emoji, kaomoji, symbols"; onPressed: callPanel(charmsL, "toggle") }
+    Shortcut { name: "wall"; description: "wallpapers"; onPressed: callPanel(wallsL, "toggle") }
     Shortcut { name: "menu"; description: "app launcher menu"; onPressed: launcher.toggle() }
-    Shortcut { name: "keys"; description: "keybindings cheatsheet"; onPressed: keys.toggle() }
+    Shortcut { name: "keys"; description: "keybindings cheatsheet"; onPressed: callPanel(keysL, "toggle") }
     Shortcut { name: "game"; description: "game mode"; onPressed: Rules.store.game = !Rules.store.game }
     // screen recording shortcuts — keybinds call these so UI and keybinds share the same toggleRec() logic
     Shortcut { name: "rec";       description: "record full screen + audio"; onPressed: { Theme.state.recArea = 0; Theme.state.recAudio = 1; Sys.toggleRec(); } }

@@ -20,7 +20,7 @@ return {
     lockCmd                    = rice .. " lock", -- lock current shell; second one won't start
 
     -- Apps
-    terminal                   = "kitty",
+    terminal                   = "kitty -1",
     browser                    = "firefox",
     fileExplorer               = "strata",
     audioSettings              = "pavucontrol",
@@ -28,7 +28,7 @@ return {
     -- so custom ones go in user.lua: require("variables").apps.editor = "codium". Not set — opens empty workspace.
     -- telegram and spotify installed by install.sh --with
     apps                       = {
-        sysmon        = "kitty --class btop -T btop -e btop",
+        sysmon        = "kitty -1 --class btop -T btop -e btop",
         music         = "spotify-launcher",
         communication = "Telegram",
     },

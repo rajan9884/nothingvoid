@@ -260,6 +260,7 @@ links() {
 
     # State and shell switcher
     mkdir -p "$HOME/.config/demonshot" "${XDG_STATE_HOME:-$HOME/.local/state}/rice"
+    : >> "$HOME/.config/demonshot/kitty.conf"
     echo glyph > "${XDG_STATE_HOME:-$HOME/.local/state}/rice/shell"
     mkdir -p "$HOME/Pictures/Wallpapers" # wallpaper picker reads from here
     fc-cache -f >/dev/null 2>&1 || true

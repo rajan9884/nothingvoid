@@ -39,7 +39,9 @@ PanelWindow {
             run: () => {
                 if (e.runInTerminal) {
                     const args = (e.command || []).filter(w => !/^%[a-zA-Z]$/.test(w));
-                    Quickshell.execDetached(["kitty", "-e", ...args]);
+                    Quickshell.execDetached(["kitty", "-1", "-e", ...args]);
+                } else if (e.id === "kitty" || (e.command && e.command[0] === "kitty")) {
+                    Quickshell.execDetached(["kitty", "-1"]);
                 } else {
                     e.execute();
                 }
@@ -106,7 +108,7 @@ PanelWindow {
 
     property bool shown: false
     property real t: shown ? 1 : 0
-    Behavior on t { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
+    Behavior on t { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
 
     function open() {
         input.text = "";

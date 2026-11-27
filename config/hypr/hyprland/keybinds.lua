@@ -192,7 +192,7 @@ hl.bind(vars.kbTerminal, function() hl.exec_cmd(vars.terminal) end) -- SUPER + R
 hl.bind("SUPER + Q", function() hl.exec_cmd(vars.terminal) end) -- fallback terminal
 hl.bind(vars.kbBrowser, hl.dsp.exec_cmd(vars.browser)) -- SUPER + SHIFT + B
 hl.bind("SUPER + SHIFT + ALT + B", hl.dsp.exec_cmd(vars.browser .. " --private-window"))
-hl.bind("SUPER + B", hl.dsp.exec_cmd("kitty --class btop -T btop -e btop"))
+hl.bind("SUPER + B", hl.dsp.exec_cmd("kitty -1 --class btop -T btop -e btop"))
 hl.bind(vars.kbEditor, function() if vars.apps.editor then hl.exec_cmd(vars.apps.editor) end end)
 hl.bind(vars.kbFileExplorer, function() hl.exec_cmd(vars.fileExplorer) end) -- SUPER + E
 hl.bind("SUPER + SHIFT + F", function() hl.exec_cmd("strata") end)

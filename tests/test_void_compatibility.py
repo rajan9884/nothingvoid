@@ -236,5 +236,21 @@ class TestVoidCompatibility(unittest.TestCase):
 
 
 
+    def test_latency_and_idle_ram_optimizations(self):
+        """Terminal single-instance, balanced-performance EPP, non-blocking trash-empty, and QML lazy loading must be configured."""
+        vars_lua = (ROOT / "config" / "hypr" / "variables.lua").read_text(encoding="utf-8")
+        self.assertIn('terminal                   = "kitty -1"', vars_lua)
+        execs_lua = (ROOT / "config" / "hypr" / "hyprland" / "execs.lua").read_text(encoding="utf-8")
+        self.assertNotIn('hl.exec_cmd("blueman-applet")', execs_lua)
+        self.assertIn("trash-empty -f 30 </dev/null", execs_lua)
+        pps = (ROOT / "config" / "scripts" / "power-profile-switch").read_text(encoding="utf-8")
+        self.assertIn("balance_performance", pps)
+        self.assertIn("hwp_dynamic_boost", pps)
+        shell_qml = (ROOT / "config" / "quickshell" / "glyph" / "shell.qml").read_text(encoding="utf-8")
+        self.assertIn('Loader { id: prefsL; active: false; source: "prefs/Prefs.qml" }', shell_qml)
+        self.assertIn("include ~/.config/demonshot/kitty.conf", (ROOT / "config" / "kitty" / "kitty.conf").read_text(encoding="utf-8"))
+        self.assertIn("compinit -C", (ROOT / "config" / "shell" / "zshrc").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()
