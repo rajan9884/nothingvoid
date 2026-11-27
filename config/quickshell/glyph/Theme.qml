@@ -41,8 +41,7 @@ Singleton {
     readonly property string mono: "Space Mono"            // labels caps
     readonly property string nf: "JetBrainsMono Nerd Font" // icons
 
-    // layout canvas 1920×1080 → screen. ponytail: per first screen, second same layout (scale — hypr), home just pulls bento
-    // bento to the right edge
+    // Layout canvas 1920x1080 scaled to screen. Note: scaled by the first screen (Hyprland handles scaling on secondary monitors; Home aligns bento to right edge)
     readonly property real s: {
         const sc = Quickshell.screens[0];
         return sc ? Math.min(sc.width / 1920, sc.height / 1080) : 1;
@@ -72,7 +71,7 @@ Singleton {
     readonly property int t: 350
 
 // wallpaper drawn from copy under screen (picker makes, magick): original may be 40 MB png, loads seconds.
-// ponytail: no copy (cache cleared, path typed manually) — empty, grid and orb until open picker
+// Note: if the cached copy is missing (cache cleared or path entered manually), show dot grid and orb until picker opens
     readonly property string wallCache: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/glyph/walls"
     function wallSrc(p) { return p ? `${wallCache}/${p.slice(p.lastIndexOf("/") + 1)}.jpg` : ""; }
     function url(p) { return p ? "file://" + p.split("/").map(encodeURIComponent).join("/") : ""; }
@@ -212,8 +211,6 @@ Singleton {
             property int recFps: 60
             property int recQuality: 2     // medium, high, very_high, ultra
             property bool recCursor: true
-            property bool vpnPortal: false // tunnel removed due to portal, return in open network (vpn/Vpn)
-            property bool vpnKill: false   // kill switch (vpn/Vpn, only with /usr/local/bin/glyph-kill)
         }
     }
 
@@ -231,8 +228,6 @@ Singleton {
 // Back to demonshot: `rice switch` does hyprctl reload, its applyAll will repaint
     function hypr(lua) { Quickshell.execDetached(["hyprctl", "eval", lua]); }
 
-    // foot includes this file after its own colors (include in foot.ini); demonshot writes its palette there too
-    FileView { id: foot; path: Quickshell.env("HOME") + "/.config/demonshot/foot.ini"; printErrors: false }
     // 16 ANSI from concept: pastel only for terminal. Light theme rearranges them (make)
     readonly property var ansi: ["#0E0E0E", "#D71921", "#9BB59A", "#D9C38A", "#8EA3C2", "#B79BC2", "#8FB8B8", "#C9C9C9",
                                  "#4A4A4A", "#F0434B", "#B5CCB4", "#E8D6A8", "#AABBD4", "#CDB6D6", "#ABCDCD", "#F2F2F2"]
@@ -250,16 +245,6 @@ Singleton {
            + `group = { col = { border_active = ${c(fg)}, border_inactive = ${c(s3)}, border_locked_active = ${c(fg)}, border_locked_inactive = ${c(mute)} }, `
            + `groupbar = { font_family = "${mono}", text_color = ${c(fg)}, col = { active = ${c(s3)}, inactive = ${c(s1)}, locked_active = ${c(s3)}, locked_inactive = ${c(s1)} } } }, `
            + `misc = { background_color = ${c(bg)} } })`);
-
-        foot.setText("# glyph: written by Theme.apply(), do not edit by hand\n[main]\n" + [
-            ["font", "Space Mono:size=11"], ["pad", "26x30"]
-        ].map(([k, v]) => `${k}=${v}`).join("\n") + "\n\n[colors-dark]\n" + [
-            ["foreground", fg], ["background", s1], ["selection-foreground", fg], ["selection-background", s3],
-            ["urls", grey]
-        ].map(([k, v]) => `${k}=${typeof v === "string" ? v.slice(1) : v.toString().slice(1, 7).toUpperCase()}`).join("\n") + "\n" +
-        pal.ansi.slice(0, 8).map((c, i) => `regular${i}=${c.slice(1)}`).join("\n") + "\n" +
-        pal.ansi.slice(8).map((c, i) => `bright${i}=${c.slice(1)}`).join("\n") + "\n");
-        Quickshell.execDetached(["pkill", "-USR1", "-x", "foot"]);
     }
 
     // gtk and qt — only on color change (shell.qml): apply() called on each rounding step too. Templates — own term/
@@ -267,9 +252,8 @@ Singleton {
     // term/, as rice sets. Real file (not link) not touched, like rice. Substitution in two passes via @n@: palette color
 // may match glyph color, replaced after. gtk and qt take colors at next launch: own gtk.css gtk reads once,
 // theme poke doesn't help (checked on gtk 3 and 4).
-// ponytail: light theme here dark — gtk base dark (adw-gtk3-dark): with wallpaper — same variant in dark, with palettes —
-// dark pair (latte → mocha), with nothing — glyph; light — change gtk-theme and color-scheme too. btop not painted — its folder
-    // link entirely in repo, no place to copy; if needed — color_theme path to copy
+// Caveat: light theme keeps GTK dark (adw-gtk3-dark) — wallpaper uses dark variant, schemes use dark pair (latte -> mocha),
+// nothing uses glyph; for full light apps, switch gtk-theme and color-scheme too. btop isn't recolored (its folder is symlinked into repo)
     function apps() {
         const from = glyphDark.concat(ansi.slice(1, 7));
         const p = pal.light ? pair(false) ?? make({ light: false }) : pal;

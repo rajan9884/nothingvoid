@@ -77,11 +77,12 @@ class TestVoidCompatibility(unittest.TestCase):
         self.assertIn("shell:recRegion", content)
 
     def test_quick_qml_smooth_scrolling(self):
-        """Quick.qml notifications ListView must have pixelAligned and WheelHandler for smooth scrolling."""
+        """Quick.qml notifications ListView must support keyboard nav and Wheel boost scrolling."""
         quick_qml = ROOT / "config" / "quickshell" / "glyph" / "quick" / "Quick.qml"
         content = quick_qml.read_text(encoding="utf-8")
-        self.assertIn("pixelAligned: true", content)
-        self.assertIn("WheelHandler", content)
+        self.assertIn("noteModel", content)
+        self.assertIn("onWheel:", content)
+        self.assertIn("Rules.store.scroll", content)
 
     def test_sys_qml_safe_rec(self):
         """Sys.qml must check slurp selection before starting gpu-screen-recorder."""
@@ -89,13 +90,14 @@ class TestVoidCompatibility(unittest.TestCase):
         content = sys_qml.read_text(encoding="utf-8")
         self.assertIn("SEL=$(slurp", content)
 
-
     def test_void_execs_lua_handles_libexec(self):
-        """execs.lua must check /usr/libexec for polkit and geoclue."""
+        """execs.lua must check /usr/libexec for geoclue and shell.qml must load built-in PolkitAgent."""
         execs_lua = ROOT / "config" / "hypr" / "hyprland" / "execs.lua"
         content = execs_lua.read_text(encoding="utf-8")
-        self.assertIn("/usr/libexec/polkit-gnome-authentication-agent-1", content)
         self.assertIn("/usr/libexec/geoclue-2.0/demos/agent", content)
+        shell_qml = ROOT / "config" / "quickshell" / "glyph" / "shell.qml"
+        self.assertIn("PolkitAgent", shell_qml.read_text(encoding="utf-8"))
+        self.assertTrue((ROOT / "config" / "quickshell" / "glyph" / "polkit" / "PolkitAgent.qml").exists())
 
     def test_power_qml_void_commands(self):
         """Power.qml must support loginctl suspend/poweroff/reboot."""
@@ -153,6 +155,27 @@ class TestVoidCompatibility(unittest.TestCase):
         self.assertTrue(imv_conf.exists())
         self.assertIn("Space Grotesk", mpv_conf.read_text(encoding="utf-8"))
         self.assertIn("Space Grotesk", imv_conf.read_text(encoding="utf-8"))
+
+    def test_glyph_nothing_themes_and_ff_synced(self):
+        """Zed, tmux, qtengine, fzf, SysTray, WARP polkit rule, and ff preview fixes must match glyph-rice."""
+        zed_settings = json.loads((ROOT / "config" / "zed" / "settings.json").read_text(encoding="utf-8"))
+        self.assertEqual(zed_settings["theme"]["dark"], "Glyph Nothing")
+        self.assertEqual(zed_settings["theme"]["light"], "Glyph Nothing Light")
+        zed_theme = json.loads((ROOT / "config" / "zed" / "themes" / "glyph-nothing.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(zed_theme["themes"]), 2)
+
+        qt_cfg = json.loads((ROOT / "config" / "qtengine" / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual(qt_cfg["theme"]["font"]["family"], "Space Grotesk")
+        self.assertEqual(qt_cfg["theme"]["fontFixed"]["family"], "JetBrainsMono Nerd Font")
+
+        self.assertTrue((ROOT / "config" / "tmux" / "tmux.conf").exists())
+        self.assertTrue((ROOT / "config" / "quickshell" / "glyph" / "bar" / "SysTray.qml").exists())
+        self.assertTrue((ROOT / "config" / "polkit" / "49-warp-svc.rules").exists())
+        self.assertIn("FZF_DEFAULT_OPTS", (ROOT / "config" / "shell" / "env.sh").read_text(encoding="utf-8"))
+
+        ff_text = (ROOT / "config" / "scripts" / "ff").read_text(encoding="utf-8")
+        self.assertIn("--unicode-placeholder", ff_text)
+        self.assertIn("pdftotext", ff_text)
 
 
 

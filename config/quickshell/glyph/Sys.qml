@@ -26,6 +26,24 @@ Singleton {
     PwObjectTracker { objects: [root.sink, root.mic] }
     readonly property real vol: sink?.audio?.volume ?? 0
     readonly property bool muted: sink?.audio?.muted ?? true
+    readonly property bool headphones: {
+        const s = sink;
+        if (!s) return false;
+        const p = s.properties ?? ({});
+        const icon = String(p["device.icon-name"] || p["device.icon_name"] || p["media.icon-name"] || "").toLowerCase();
+        const form = String(p["device.form-factor"] || "").toLowerCase();
+        if (/headphone|headset|hands-?free|earbud/.test(icon) || /headphone|headset|hands-?free|earbud/.test(form)) return true;
+        const meta = [s.name, s.description, s.nickname, p["device.profile.description"], p["device.profile.name"]]
+            .filter(Boolean).join(" ").toLowerCase();
+        if (/(?:^|[^a-z])(headphones?|headset|earphones?|earbuds?|airpods|buds)(?:$|[^a-z])/.test(meta)) return true;
+        if (s.name?.startsWith("bluez_output.")) {
+            if (buds) return true;
+            const bt = Bluetooth.devices.values.find(d => d.connected && s.name.includes(d.address.replace(/:/g, "_")));
+            if (bt && /head|ear|bud|pod/.test(`${bt.icon} ${bt.deviceName} ${bt.name}`.toLowerCase())) return true;
+        }
+        return false;
+    }
+    readonly property string volIcon: headphones ? (muted ? "\u{F07CE}" : "\u{F02CB}") : (muted ? "\u{F075F}" : "\u{F057E}")
     readonly property bool micOn: !(mic?.audio?.muted ?? true)
     function setVol(v) {
         if (!sink?.audio) return;
@@ -56,18 +74,28 @@ Singleton {
     readonly property string layout: kbd.slice(0, 2).toLowerCase() // "English (US)" → en
 
 // ---- recording and airplane mode: same ones turned on by hypr binds, so polling. Night light — shared with demonshot, in its rules.json
-// ponytail: pgrep every 3s; will become noticeable — watch processes via systemd-run --scope ----
+// Caveat: polls via pgrep every 3s; if overhead becomes noticeable, watch processes via systemd-run --scope ----
     property bool rec: false
     readonly property bool night: Rules.store.night
     property bool air: false
     Process {
         id: poll
         command: ["sh", "-c", "pgrep -f '^gpu-screen-recorder' >/dev/null && echo rec; "
-                            + "rfkill -rno SOFT | grep -qv '^blocked' || echo air"]
+                            + "rfkill -rno SOFT | grep -qv '^blocked' || echo air; "
+                            + "if pgrep -x warp-svc >/dev/null 2>&1 || systemctl is-active --quiet warp-svc.service 2>/dev/null; then "
+                            + "  echo warp:svc; "
+                            + "  case \"$(timeout 1 warp-cli status 2>/dev/null || true)\" in "
+                            + "    *'Status update: Connected'*) echo warp:connected ;; "
+                            + "    *'Status update: Connecting'*) echo warp:connecting ;; "
+                            + "  esac; "
+                            + "fi"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.rec = text.includes("rec");
                 root.air = text.includes("air");
+                root.warpSvc = text.includes("warp:svc");
+                root.warpConnecting = text.includes("warp:connecting");
+                root.warpActive = text.includes("warp:connected") || root.warpConnecting;
             }
         }
     }
@@ -81,33 +109,37 @@ Singleton {
         const a = ["", "default_output", "default_input", "default_output|default_input"][st.recAudio];
         return `-f ${st.recFps} -q ${["medium", "high", "very_high", "ultra"][st.recQuality]} -cursor ${st.recCursor ? "yes" : "no"}` + (a ? ` -a "${a}"` : "");
     }
-    // second time — stop. Area — slurp; cancelled selection — gsr won't start, rec will fix polling
+    // second time — stop. Area — slurp; cancelled selection — gsr won't start, notification isn't sent
     // LIBVA_DRIVER_NAME=iHD required for Intel Iris Xe hardware h264 encoding (intel-media-driver)
+    Timer { id: recSync; interval: 1500; onTriggered: poll.running = true }
     function toggleRec() {
+        const args = recArgs();
         if (rec) {
             sh(`pkill -INT -f '^gpu-screen-recorder' && notify-send -a "recorder" -i video-x-generic "Recording saved" "Saved to $(xdg-user-dir VIDEOS)"`);
             rec = false;
             return;
         }
         if (Theme.state.recArea) {
-            sh(`pgrep -x slurp >/dev/null && exit 0; notify-send -a "recorder" -i video-x-generic "Select Region" "Click & drag a rectangle on screen (Esc to cancel)" -t 3000; SEL=$(slurp -b "#00000060" -c "#e02020" -s "#e0202020" -w 2 -f "%wx%h+%x+%y" 2>/dev/null); if [ -n "$SEL" ]; then notify-send -a "recorder" -i video-x-generic "Recording started" "Region recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder -w region -region "$SEL" ${recArgs()} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"; fi`);
-        } else {
-            const mon = Hyprland.focusedMonitor?.name ?? "screen";
-            sh(`notify-send -a "recorder" -i video-x-generic "Recording started" "Screen recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder -w "${mon}" ${recArgs()} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"`);
+            sh(`pgrep -x slurp >/dev/null && exit 0; notify-send -a "recorder" -i video-x-generic "Select Region" "Click & drag a rectangle on screen (Esc to cancel)" -t 3000; SEL=$(slurp -b "#00000060" -c "#e02020" -s "#e0202020" -w 2 -f "%wx%h+%x+%y" 2>/dev/null); if [ -n "$SEL" ]; then notify-send -a "recorder" -i video-x-generic "Recording started" "Region recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder -w region -region "$SEL" ${args} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"; fi`);
+            recSync.restart();
+            return;
         }
+        const mon = Hyprland.focusedMonitor?.name ?? "screen";
+        sh(`notify-send -a "recorder" -i video-x-generic "Recording started" "Screen recording in progress"; exec env LIBVA_DRIVER_NAME=iHD gpu-screen-recorder -w "${mon}" ${args} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"`);
+        rec = true;
     }
     function toggleNight() { Rules.store.night = !night; Rules.night(); }
     function toggleAir() { Quickshell.execDetached(["rfkill", air ? "unblock" : "block", "all"]); air = !air; }
     function toggleMic() { if (mic?.audio) mic.audio.muted = !mic.audio.muted; }
 
 // ---- Nothing / CMF headphones: noise cancelling and charge via ./ear (their RFCOMM protocol). Ask when opening quick settings.
-// ponytail: recognize by name, like Gadgetbridge; not Nothing — ear won't respond, ear stays null ----
+// Caveat: matched by device name like Gadgetbridge; non-Nothing earbuds won't respond so `ear` stays null ----
     readonly property var buds: Bluetooth.devices.values.find(d => d.connected && /^(nothing|cmf|ear)\b|^(buds|neckband) pro$/i.test(d.deviceName || d.name)) ?? null
     property var ear: null // {mode?, l, r, case?} or {mode?, bat} for full-size and neckband
     readonly property var earBat: ["bat", "l", "r", "case"].filter(k => ear?.[k] !== undefined)
     onBudsChanged: { ear = null; earNext = null; }
-// right after connection channel not ready yet — ask every 2s until they answer. ponytail: not Nothing with similar name
-// will be polled like that while connected
+// Right after connecting the RFCOMM channel isn't ready yet — retry every 2s until it answers. Caveat: non-Nothing
+// devices with a similar name will keep getting polled while connected
     Timer { interval: 2000; repeat: true; running: !!root.buds && !root.ear; onTriggered: root.earRun([]) }
     // modes by model — like BudsLink (deviceConfigs). Missing from list — full set: for others Ear, CMF, Headphone it's like this
     readonly property var ancModes: {
@@ -214,30 +246,104 @@ Singleton {
         }
     }
 
-// ---- vpn: clash verge via its tray items, like agreement in demonshot.
-// ponytail: captions English (language: en in verge); other language — change strings ----
-    readonly property var verge: SystemTray.items.values.find(i => i.title === "clash-verge" || i.id.includes("clash-verge")) ?? null
-    QsMenuOpener { id: vmenu; menu: root.verge?.menu ?? null }
-    readonly property var vpnItems: ["System Proxy", "TUN Mode"]
-    function vpnItem(l) { return vmenu.children.values.find(e => e.text.startsWith(l)) ?? null; }
-    readonly property bool vpn: vpnItems.some(l => vpnItem(l)?.checkState === Qt.Checked)
-    property var queue: []
-    function toggleVpn() {
-        if (!verge) return Quickshell.execDetached(["clash-verge"]); // asleep — wake up
-        queue = vpn ? vpnItems.filter(l => vpnItem(l)?.checkState === Qt.Checked) : vpnItems;
-        presser.start();
+// ---- vpn: on-demand Cloudflare WARP (supports Void runit and systemd) ----
+    property bool warpSvc: false
+    property bool warpActive: false
+    property bool warpConnecting: false
+    property int vpnWant: -1 // -1 follows polled state; 0 stopping; 1 starting/connecting
+    readonly property bool vpnBusy: vpnProc.running || (vpnWant === 1 && !warpActive) || (vpnWant === 0 && (warpActive || warpSvc))
+    readonly property bool vpn: vpnWant >= 0 ? vpnWant === 1 : warpActive
+    onWarpActiveChanged: {
+        if (vpnWant === 1 && warpActive) { vpnWant = -1; vpnWantT.stop(); vpnSyncT.stop(); }
     }
-    // verge rebuilds menu after each press — one by one
-    Timer {
-        id: presser
-        interval: 350
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            const [l, ...rest] = root.queue;
-            root.queue = rest;
-            if (l) root.vpnItem(l)?.triggered();
-            if (!rest.length) stop();
+    onWarpSvcChanged: {
+        if (vpnWant === 0 && !warpSvc) { vpnWant = -1; vpnWantT.stop(); vpnSyncT.stop(); }
+    }
+    Timer { id: vpnWantT; interval: 10000; onTriggered: { root.vpnWant = -1; vpnSyncT.stop(); poll.running = true; } }
+    Timer { id: vpnSyncT; interval: 500; repeat: true; onTriggered: poll.running = true }
+    Process {
+        id: vpnProc
+        onExited: code => {
+            poll.running = true;
+            const enabling = root.vpnWant === 1;
+            if (code !== 0) {
+                root.vpnWant = -1;
+                vpnWantT.stop();
+                vpnSyncT.stop();
+                return;
+            }
+            if (!enabling && !root.warpSvc) {
+                root.vpnWant = -1;
+                vpnWantT.stop();
+                vpnSyncT.stop();
+            } else {
+                vpnSyncT.start();
+            }
         }
+    }
+    function toggleVpn() {
+        if (vpnProc.running) return;
+        const enable = !vpn;
+        vpnWant = enable ? 1 : 0;
+        vpnWantT.restart();
+        const rootRun = "run_priv() { if sudo -n true 2>/dev/null; then sudo sh -c \"$1\"; elif command -v pkexec >/dev/null 2>&1; then pkexec sh -c \"$1\"; else sudo sh -c \"$1\"; fi; }; ";
+        if (enable) {
+            vpnProc.command = ["sh", "-c",
+                rootRun
+                + "started=0; "
+                + "if [ -d /run/systemd/system ]; then "
+                + "  if ! systemctl is-active --quiet warp-svc.service; then "
+                + "    systemctl start warp-svc.service || exit $?; "
+                + "    started=1; "
+                + "  fi; "
+                + "else "
+                + "  if ! pgrep -x warp-svc >/dev/null 2>&1; then "
+                + "    run_priv 'ln -sf /etc/sv/warp-svc /var/service/ && rm -f /etc/sv/warp-svc/down && sv up warp-svc' || exit $?; "
+                + "    started=1; "
+                + "  fi; "
+                + "fi; "
+                + "i=0; while [ $i -lt 30 ]; do "
+                + "  if out=$(warp-cli connect 2>&1); then exit 0; fi; "
+                + "  case \"$out\" in "
+                + "    *'daemon is not running'*|*'No such file or directory'*|*'Connection refused'*) sleep 0.2; i=$((i+1)) ;; "
+                + "    *) if [ \"$started\" -eq 1 ]; then "
+                + "         if [ -d /run/systemd/system ]; then systemctl stop warp-svc.service >/dev/null 2>&1 || true; "
+                + "         else run_priv 'touch /etc/sv/warp-svc/down && sv down warp-svc && rm -f /var/service/warp-svc' >/dev/null 2>&1 || true; fi; "
+                + "       fi; "
+                + "       notify-send -a vpn \"Cloudflare WARP\" \"$(printf '%s' \"$out\" | head -n1)\" >/dev/null 2>&1 || true; "
+                + "       exit 1 ;; "
+                + "  esac; "
+                + "done; "
+                + "if [ \"$started\" -eq 1 ]; then "
+                + "  if [ -d /run/systemd/system ]; then systemctl stop warp-svc.service >/dev/null 2>&1 || true; "
+                + "  else run_priv 'touch /etc/sv/warp-svc/down && sv down warp-svc && rm -f /var/service/warp-svc' >/dev/null 2>&1 || true; fi; "
+                + "fi; "
+                + "notify-send -a vpn \"Cloudflare WARP\" \"Timed out waiting for warp-svc\" >/dev/null 2>&1 || true; "
+                + "exit 1"
+            ];
+        } else {
+            vpnProc.command = ["sh", "-c",
+                rootRun
+                + "if [ -d /run/systemd/system ]; then "
+                + "  if systemctl is-active --quiet warp-svc.service; then "
+                + "    timeout 4 warp-cli disconnect >/dev/null 2>&1 || true; "
+                + "    systemctl stop warp-svc.service || exit $?; "
+                + "  fi; "
+                + "else "
+                + "  if pgrep -x warp-svc >/dev/null 2>&1 || [ -L /var/service/warp-svc ]; then "
+                + "    timeout 4 warp-cli disconnect >/dev/null 2>&1 || true; "
+                + "    run_priv 'touch /etc/sv/warp-svc/down && sv down warp-svc && rm -f /var/service/warp-svc' || exit $?; "
+                + "  fi; "
+                + "fi"
+            ];
+        }
+        vpnProc.running = true;
+    }
+    function openPortal() {
+        if (vpn && !vpnProc.running) {
+            Quickshell.execDetached(["notify-send", "-a", "vpn", "Portal", "Disconnecting WARP for network sign-in"]);
+            toggleVpn();
+        }
+        Qt.openUrlExternally("http://neverssl.com");
     }
 }

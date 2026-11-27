@@ -2,6 +2,15 @@ local vars = require("variables")
 local fn   = require("hyprland.functions")
 
 hl.on("hyprland.start", function()
+    -- Export Wayland/toolkit env to D-Bus/systemd so launcher/D-Bus-activated apps use Wayland too
+    hl.exec_cmd(
+        "dbus-update-activation-environment --systemd "
+        .. "WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP "
+        .. "QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION QT_AUTO_SCREEN_SCALE_FACTOR "
+        .. "GDK_BACKEND SDL_VIDEODRIVER CLUTTER_BACKEND ELECTRON_OZONE_PLATFORM_HINT MOZ_ENABLE_WAYLAND "
+        .. "LIBVA_DRIVER_NAME _JAVA_AWT_WM_NONREPARENTING XCURSOR_THEME XCURSOR_SIZE"
+    )
+
     -- Shell: the one selected in rice
     hl.exec_cmd(vars.rice .. " start")
 
@@ -9,20 +18,14 @@ hl.on("hyprland.start", function()
     if vars.nested then return end
 
     -- Authentic Void audio stack (PipeWire, WirePlumber, PipeWire-Pulse, ALSA mixer)
-    hl.exec_cmd("void-audio-init")
+    hl.exec_cmd("sh -c 'command -v void-audio-init >/dev/null 2>&1 && exec void-audio-init'")
 
-    -- Keyring and auth
+    -- Keyring (polkit authentication agent is built into Quickshell glyph/polkit)
     hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
-    local polkit_agent = "/usr/libexec/polkit-gnome-authentication-agent-1"
-    local f_polkit = io.open(polkit_agent, "r")
-    if f_polkit then
-        f_polkit:close()
-    else
-        polkit_agent = "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
-    end
-    hl.exec_cmd(polkit_agent)
 
-    -- Bluetooth agent: without it BlueZ won't ask pairing code, and headphones like Ear (3) won't pair from Quick
+    -- Bluetooth pairing agent: handles PIN/confirmation prompts for pairing.
+    -- Its SNI tray icon is filtered out in bar/SysTray.qml — bar uses Quickshell.Bluetooth natively.
+    -- Autostart duplicate suppressed via ~/.config/autostart/blueman.desktop (Hidden=true).
     hl.exec_cmd("blueman-applet")
 
     -- Clipboard history

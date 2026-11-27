@@ -16,7 +16,7 @@ XBPS=(
     wayland wayland-protocols xorg-server-xwayland
     # session & desktop
     hyprland hypridle xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
-    quickshell polkit-gnome gnome-keyring geoclue2 upower xdg-user-dirs firefox
+    quickshell gnome-keyring geoclue2 upower xdg-user-dirs firefox
     # graphics & vulkan
     mesa-dri mesa-vulkan-intel vulkan-loader
     # audio, network, bluetooth & power
@@ -27,9 +27,9 @@ XBPS=(
     gpu-screen-recorder intel-media-driver libva-utils libnotify trash-cli
     inotify-tools socat udiskie wtype file xdg-utils psmisc procps-ng
     # terminal, CLI tools & developer environment
-    foot zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions
+    kitty zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions
     fzf bat fd ripgrep gum tesseract-ocr tesseract-ocr-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
-    lazydocker calcurse vsv yt-dlp nodejs github-cli chafa resvg ffmpegthumbnailer xz 7zip unzip
+    lazydocker calcurse vsv yt-dlp nodejs github-cli chafa resvg ffmpegthumbnailer poppler-utils xz 7zip unzip
     # TUI audio manager
     wiremix
     # Qt6 runtime
@@ -44,12 +44,12 @@ XBPS=(
 PACMAN=(
     base-devel git curl jq python
     hyprland hypridle hyprsunset hyprpicker xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
-    sddm quickshell polkit-gnome gnome-keyring geoclue upower xdg-user-dirs firefox
+    sddm quickshell gnome-keyring geoclue upower xdg-user-dirs firefox
     pipewire pipewire-pulse pipewire-alsa wireplumber networkmanager bluez bluez-utils blueman power-profiles-daemon
     brightnessctl playerctl wl-clipboard cliphist grim slurp swappy imagemagick libvips libqalculate
-    gpu-screen-recorder intel-media-driver libva-utils ydotool libnotify trash-cli
-    foot zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions fzf bat fd ripgrep gum tesseract tesseract-data-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
-    pavucontrol
+    gpu-screen-recorder vulkan-intel intel-media-driver libva-utils ydotool libnotify trash-cli
+    kitty zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions fzf bat fd ripgrep gum tesseract tesseract-data-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
+    pavucontrol imv
     ttf-jetbrains-mono-nerd noto-fonts noto-fonts-cjk noto-fonts-emoji papirus-icon-theme adw-gtk-theme
 )
 
@@ -60,8 +60,10 @@ LINKS=(
     "$G                                         .config/quickshell/glyph"
     "config/quickshell/rice                     .config/quickshell/rice"
     "config/quickshell/rice/rice                .local/bin/rice"
-    "config/foot                                .config/foot"
+    "config/kitty                               .config/kitty"
     "config/qtengine                            .config/qtengine"
+    "config/electron-flags.conf                 .config/electron-flags.conf"
+    "config/helium-browser-flags.conf           .config/helium-browser-flags.conf"
     "$G/term/qtengine.colors                    .config/qtengine.colors"
     "$G/term/starship.toml                      .config/starship.toml"
     "$G/term/fastfetch                          .config/fastfetch"
@@ -87,6 +89,11 @@ LINKS=(
     "config/yazi                                .config/yazi"
     "config/strata                              .config/strata"
     "config/nvim                                .config/nvim"
+    "config/zed/settings.json                   .config/zed/settings.json"
+    "config/zed/keymap.json                     .config/zed/keymap.json"
+    "config/zed/tasks.json                      .config/zed/tasks.json"
+    "config/zed/themes                          .config/zed/themes"
+    "config/tmux                                .config/tmux"
     "config/mpv                                 .config/mpv"
     "config/imv                                 .config/imv"
     "config/mimeapps.list                       .config/mimeapps.list"
@@ -169,6 +176,9 @@ services() {
     as_root cp "$DOTS/config/scripts/power-profile-switch" /usr/local/bin/power-profile-switch
     as_root chmod +x /usr/local/bin/power-profile-switch
     as_root cp "$DOTS/config/udev/99-power-switch.rules" /etc/udev/rules.d/99-power-switch.rules
+    if [ -d /etc/polkit-1/rules.d ]; then
+        as_root cp "$DOTS/config/polkit/49-warp-svc.rules" /etc/polkit-1/rules.d/49-warp-svc.rules
+    fi
 
     # Symlink tesseract -> tesseract-ocr if needed
     if command -v tesseract-ocr >/dev/null 2>&1 && ! command -v tesseract >/dev/null 2>&1; then
@@ -268,14 +278,22 @@ SSH_SNIP
         chsh -s "$(command -v zsh)" 2>/dev/null || sudo chsh -s "$(command -v zsh)" "$USER" 2>/dev/null || true
     fi
 
-    # Dark mode & GTK defaults
+    # Dark mode, Nothing OS typography & GTK defaults
     if command -v gsettings >/dev/null 2>&1; then
         gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null || true
         gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface font-name 'Space Grotesk 11' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface document-font-name 'Space Grotesk 11' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrainsMono Nerd Font 11' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface accent-color red 2>/dev/null || true
     fi
     if command -v xdg-mime >/dev/null 2>&1; then
         xdg-mime default io.github.lgse.Strata.desktop inode/directory 2>/dev/null || true
         xdg-mime default io.github.lgse.Strata.desktop x-scheme-handler/trash 2>/dev/null || true
+        xdg-mime default imv.desktop \
+            image/png image/jpeg image/jpg image/webp image/gif image/bmp \
+            image/svg+xml image/tiff image/avif image/heif image/jxl \
+            image/qoi image/x-bmp image/x-png image/pjpeg image/x-farbfeld 2>/dev/null || true
     fi
 }
 
