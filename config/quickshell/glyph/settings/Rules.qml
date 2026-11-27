@@ -90,9 +90,6 @@ Singleton {
         }
     }
 
-    // foot: include file with palette colors (foot.ini includes it), SIGUSR1 — reread config
-    FileView { id: foot; path: root.dir + "/foot.ini"; printErrors: false }
-
     function hypr(lua) { Quickshell.execDetached(["hyprctl", "eval", lua]); }
 
     // monitors from hyprctl monitors all — enabled and not mirrors: w × h and rates — current mode and its frequencies, x, y, lw × lh —
@@ -143,7 +140,7 @@ Singleton {
     // hypr rule for screen. It replaces config rule entirely — mode (current resolution) and rotation we carry as is.
     // External stand by pos from main, main then at 0x0: on auto hypr would put it to right of explicit ones. Exit — like key():
     // desc: of monitor, not port — rule lives in hypr until reload, and projector in same port would take place and mode of this
-    // ponytail: vrr, 10 bit and hdr from user.lua shell rule removes; if needed — carry from hyprctl, like transform
+    // Caveat: shell monitor rule strips vrr, 10-bit, and hdr from user.lua; if needed, carry them over from hyprctl like transform
     function rule(m) {
         const own = m.name === mon.name, w = want(m), pos = out(m)?.pos;
         const at = own ? (mons.some(x => x.name !== m.name && out(x)?.pos) ? "0x0" : "auto") : pos ? `${pos[0]}x${pos[1]}` : "auto";
@@ -245,7 +242,7 @@ Singleton {
         hypr(`hl.config({ general = { gaps_in = ${s.gapsIn}, gaps_out = ${s.gapsOut}, border_size = ${s.border} }, `
            + `decoration = { rounding = ${s.rounding}, blur = { enabled = ${blurOn} }, shadow = { enabled = ${shadowOn} } } })`);
     }
-    // ponytail: only on/off; slam/snap — override curves from animations.lua
+    // Note: on/off only; slam/snap curves are overridden from animations.lua
     function motion() { hypr(`hl.config({ animations = { enabled = ${moving} } })`); }
     readonly property var switches: [["alt+shift", "grp:alt_shift_toggle"], ["caps", "grp:caps_toggle"], ["ctrl+shift", "grp:ctrl_shift_toggle"]]
     function input() {
@@ -295,12 +292,20 @@ Singleton {
                + `inactive_border = "rgb(${h[2]})" } }, decoration = { shadow = { color = "rgba(${h[5]}20)" } } })`);
         }
         if (store.paintKitty) {
-            foot.setText("[colors-dark]\n" + [
-                ["foreground", c[7]], ["background", c[1]],
-                ["selection-foreground", c[7]], ["selection-background", c[3]],
-                ["urls", c[4]]
-            ].map(([k, v]) => `${k}=${v.slice(1)}`).join("\n") + "\n");
-            Quickshell.execDetached(["pkill", "-USR1", "-x", "foot"]);
+            const kittyConf = Quickshell.env("HOME") + "/.config/demonshot/kitty.conf";
+            Quickshell.writeFile(kittyConf,
+                "# glyph: written by Rules.paint(), do not edit by hand\n" + [
+                    ["foreground", c[7]], ["background", c[1]],
+                    ["selection_foreground", c[7]], ["selection_background", c[3]],
+                    ["cursor", c[7]], ["cursor_text_color", c[1]],
+                    ["url_color", c[4]],
+                    ["active_border_color", c[7]], ["inactive_border_color", c[3]],
+                    ["active_tab_foreground", c[1]], ["active_tab_background", c[7]],
+                    ["inactive_tab_foreground", c[5]], ["inactive_tab_background", c[1]],
+                    ["tab_bar_background", c[1]]
+                ].map(([k, v]) => `${k} ${v}`).join("\n") + "\n" +
+                pal.ansi.map((c, i) => `color${i} ${c}`).join("\n") + "\n");
+            Quickshell.execDetached(["pkill", "-USR1", "-x", "kitty"]);
         }
     }
 

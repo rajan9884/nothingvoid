@@ -1,13 +1,12 @@
 # Nothing OS IMV (Image Viewer) Configuration
 [options]
-# Nothing OS dark background
-background = 0E0E0E
-
-# Nothing OS Dot Matrix typography & colors
-overlay_font = Space Grotesk:14
+# Pure black background & Nothing OS overlay
+background = 000000
+overlay_font = Space Grotesk:11
 overlay_text_color = F2F2F2
-overlay_background_color = 000000
-overlay_background_alpha = B0
+overlay_background_color = 0E0E0E
+overlay_background_alpha = D9
+overlay_position_bottom = true
 
 [binds]
 # Print the current image file

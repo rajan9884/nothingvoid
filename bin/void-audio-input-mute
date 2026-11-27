@@ -5,9 +5,17 @@
 wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle >/dev/null
 
 if wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED; then
-  void-brightness-keyboard-mute on
-  void-osd -i microphone-muted -m "$(void-i18n audio.micMuted)"
+  command -v void-brightness-keyboard-mute >/dev/null 2>&1 && void-brightness-keyboard-mute on
+  if command -v void-osd >/dev/null 2>&1; then
+    void-osd -i microphone-muted -m "Microphone muted"
+  elif command -v notify-send >/dev/null 2>&1; then
+    notify-send -a audio -i microphone-sensitivity-muted-symbolic "Microphone" "Muted"
+  fi
 else
-  void-brightness-keyboard-mute off
-  void-osd -i microphone -m "$(void-i18n audio.micOn)"
+  command -v void-brightness-keyboard-mute >/dev/null 2>&1 && void-brightness-keyboard-mute off
+  if command -v void-osd >/dev/null 2>&1; then
+    void-osd -i microphone -m "Microphone active"
+  elif command -v notify-send >/dev/null 2>&1; then
+    notify-send -a audio -i microphone-sensitivity-high-symbolic "Microphone" "Active"
+  fi
 fi

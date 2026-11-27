@@ -8,10 +8,18 @@ direction="${1:-next}"
 
 case "$direction" in
   next)
-    void-shell media sourceSwitch
+    if command -v void-shell >/dev/null 2>&1; then
+      void-shell media sourceSwitch
+    else
+      playerctl next 2>/dev/null || true
+    fi
     ;;
   previous)
-    void-shell media sourceSwitchPrevious
+    if command -v void-shell >/dev/null 2>&1; then
+      void-shell media sourceSwitchPrevious
+    else
+      playerctl previous 2>/dev/null || true
+    fi
     ;;
   *)
     echo "Usage: void-audio-source-switch [next|previous]" >&2

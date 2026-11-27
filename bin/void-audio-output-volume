@@ -83,4 +83,6 @@ else
   icon="volume-high"
 fi
 
-void-osd -i "$icon" -p "${percent:-0}"
+if command -v void-osd >/dev/null 2>&1; then
+  void-osd -i "$icon" -p "${percent:-0}"
+fi

@@ -2,8 +2,20 @@ local vars = require("variables")
 local fn   = require("hyprland.functions")
 
 hl.on("hyprland.start", function()
-    -- Sync Wayland and desktop environment to DBus
-    hl.exec_cmd("dbus-update-activation-environment --all")
+    -- Export Wayland/toolkit env to D-Bus (and systemd user manager if present)
+    local sysd_dir = io.open("/run/systemd/system", "r")
+    local systemd_flag = ""
+    if sysd_dir then
+        sysd_dir:close()
+        systemd_flag = "--systemd "
+    end
+    hl.exec_cmd(
+        "dbus-update-activation-environment " .. systemd_flag
+        .. "WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP "
+        .. "QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION QT_AUTO_SCREEN_SCALE_FACTOR "
+        .. "GDK_BACKEND SDL_VIDEODRIVER CLUTTER_BACKEND ELECTRON_OZONE_PLATFORM_HINT MOZ_ENABLE_WAYLAND "
+        .. "LIBVA_DRIVER_NAME _JAVA_AWT_WM_NONREPARENTING XCURSOR_THEME XCURSOR_SIZE"
+    )
 
     -- in nested session system daemons already run outside
     if vars.nested then return end
@@ -18,18 +30,12 @@ hl.on("hyprland.start", function()
     -- Shell: the one selected in rice
     hl.exec_cmd(vars.rice .. " start")
 
-    -- Keyring and auth
+    -- Keyring (polkit authentication agent is built into Quickshell glyph/polkit)
     hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
-    local polkit_agent = "/usr/libexec/polkit-gnome-authentication-agent-1"
-    local f_polkit = io.open(polkit_agent, "r")
-    if f_polkit then
-        f_polkit:close()
-    else
-        polkit_agent = "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
-    end
-    hl.exec_cmd(polkit_agent)
 
-    -- Bluetooth agent: without it BlueZ won't ask pairing code, and headphones like Ear (3) won't pair from Quick
+    -- Bluetooth pairing agent: handles PIN/confirmation prompts for pairing.
+    -- Its SNI tray icon is filtered out in bar/SysTray.qml — bar uses Quickshell.Bluetooth natively.
+    -- Autostart duplicate suppressed via ~/.config/autostart/blueman.desktop (Hidden=true).
     hl.exec_cmd("blueman-applet")
 
     -- Clipboard history

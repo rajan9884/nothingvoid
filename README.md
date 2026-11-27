@@ -16,10 +16,10 @@ Black, white dots, one red. Nothing OS rice for Hyprland + Quickshell, engineere
 
 <h2 align="center">Void Linux Tailoring & Enhancements</h2>
 
-- **Native Void Execution**: Dynamically detects Void's `/usr/libexec` hierarchy for `polkit-gnome` authentication agent and `geoclue2` location daemon while maintaining fallback paths.
-- **Elogind & Runit Session Management**: Native power menu actions (Sleep, Shutdown, Reboot, Lock) and idle suspend via `loginctl` / `elogind-inhibit` / `zzz`, removing all Arch `systemctl` hard dependencies.
+- **Native Void Execution**: Dynamically detects Void's `/usr/libexec` hierarchy for `geoclue2` location daemon with fallback paths, while using Quickshell's built-in Nothing-themed Polkit agent (`glyph/polkit`).
+- **Elogind & Runit Session Management**: Native power menu actions (Sleep, Shutdown, Reboot, Lock) and idle suspend via `loginctl` / `elogind-inhibit` / `zzz`, plus on-demand Cloudflare WARP toggling (`void-warp` / runit / systemd), removing hard `systemctl` dependencies.
 - **XBPS Package Management**: Tailored installer utilizing Void's `xbps-install` for packages, managing library dependencies cleanly without Arch-specific AUR wrappers.
-- **Runit & Udev Services**: Pre-configured integration with `runit` services (`dbus`, `elogind`, `polkitd`, `NetworkManager`, `bluetoothd`, `power-profiles-daemon`, `udevd`) and dynamic AC/battery power profile switching via udev rules.
+- **Runit & Udev Services**: Pre-configured integration with `runit` services (`dbus`, `polkitd`, `NetworkManager`, `bluetoothd`, `power-profiles-daemon`, `thermald`, `zramen`, `udevd`, `sddm`, with `elogind` D-Bus-activated) and dynamic AC/battery power profile switching via udev rules.
 - **Intelligent Symlinking**: Safe configuration deployment with automatic timestamped backups (`~/.dots-backup-*`), cleanly replacing legacy monolithic symlinks without corrupting existing rices.
 
 <div align="center"><img src="assets/divider-dots.svg" width="720" alt=""></div>
@@ -39,7 +39,7 @@ Black, white dots, one red. Nothing OS rice for Hyprland + Quickshell, engineere
 | **Clip** | clipboard history | `Super` `Ctrl` `V` |
 | **Charms** | emoji, kaomoji, symbols | `Super` `.` |
 | **Walls** | wallpapers as dots | `Super` `Shift` `W` |
-| **VPN** | Clash Verge panel | `Super` `P` |
+| **VPN** | Cloudflare WARP toggle | `Super` `P` |
 | **Cal** | calendar, focus timer | click the clock |
 | **Buds** | Nothing / CMF earbuds and headphones: battery, model-specific ANC | |
 | **Power** | power menu | `Super` `Esc` |
@@ -75,10 +75,10 @@ cd ~/nothingvoid
 | Category | Void Linux Packages |
 |---|---|
 | **Compositor & Shell** | `hyprland`, `hypridle`, `quickshell`, `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`, `jq`, `curl`, `python3`, `libqalculate` |
-| **System & Daemons** | `polkit-gnome`, `geoclue2`, `elogind`, `NetworkManager`, `bluez`, `blueman`, `pipewire`, `wireplumber`, `upower`, `power-profiles-daemon`, `brightnessctl`, `libnotify`, `playerctl` |
-| **Capture & Media** | `grim`, `slurp`, `swappy`, `ImageMagick`, `libvips`, `gpu-screen-recorder`, `intel-media-driver`, `libva-utils`, `cliphist`, `wl-clipboard` |
-| **Terminal & Utilities** | `foot`, `zsh`, `starship`, `fastfetch`, `btop`, `cava`, `eza`, `zoxide`, `direnv`, `lazygit`, `yazi`, `tmux`, `neovim`, `trash-cli`, `fzf`, `bat`, `fd`, `ripgrep`, `gum`, `tesseract`, `tesseract-ocr-eng` |
-| **Look & Fonts** | `nerd-fonts`, `noto-fonts-cjk-sans`, `noto-fonts-emoji`, `papirus-icon-theme`, custom glyph fonts (included in repo) |
+| **System & Daemons** | `geoclue2`, `elogind`, `NetworkManager`, `bluez`, `blueman`, `pipewire`, `wireplumber`, `upower`, `power-profiles-daemon`, `thermald`, `zramen`, `wireless-regdb`, `brightnessctl`, `libnotify`, `playerctl` |
+| **Capture & Media** | `grim`, `slurp`, `swappy`, `ImageMagick`, `libvips`, `gpu-screen-recorder`, `mesa-vulkan-intel`, `intel-media-driver`, `libva-utils`, `Vulkan-Tools`, `cliphist`, `wl-clipboard`, `imv`, `mpv`, `evince` |
+| **Terminal & Utilities** | `kitty`, `zsh`, `starship`, `fastfetch`, `btop`, `cava`, `eza`, `zoxide`, `direnv`, `lazygit`, `yazi`, `tmux`, `neovim`, `trash-cli`, `fzf`, `bat`, `fd`, `ripgrep`, `gum`, `tesseract-ocr`, `tesseract-ocr-eng`, `poppler-utils` |
+| **Look & Fonts** | `qtengine`, `zed/`, `tmux/`, `imv/`, `mpv/`, `*-flags.conf`, `nerd-fonts-symbols-ttf`, `noto-fonts-cjk-sans`, `noto-fonts-emoji`, `papirus-icon-theme`, custom glyph fonts (included in repo) |
 
 <div align="center"><img src="assets/divider-dots.svg" width="720" alt=""></div>
 

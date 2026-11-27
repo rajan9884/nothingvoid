@@ -38,12 +38,19 @@ if [[ -n $card_exists ]]; then
     icon_state="high"
   fi
 
-  void-osd -i "volume-${icon_state}" -m "$target_desc"
+  if command -v void-osd >/dev/null 2>&1; then
+    void-osd -i "volume-${icon_state}" -m "$target_desc"
+  elif command -v notify-send >/dev/null 2>&1; then
+    notify-send -a audio -i "audio-volume-${icon_state}-symbolic" "Audio Output" "$target_desc"
+  fi
   exit 0
 fi
 
 # Fallback to standard switcher if not SOF UCM:
-fronted=$(void-audio-tuning fronted-sink 2>/dev/null || true)
+fronted=""
+if command -v void-audio-tuning >/dev/null 2>&1; then
+  fronted=$(void-audio-tuning fronted-sink 2>/dev/null || true)
+fi
 
 sinks=$(LC_ALL=C timeout 2 pactl -f json list sinks |
   jq --arg fronted "$fronted" '[.[]
@@ -52,7 +59,11 @@ sinks=$(LC_ALL=C timeout 2 pactl -f json list sinks |
 sinks_count=$(jq 'length' <<<"$sinks")
 
 if (( sinks_count == 0 )); then
-  void-osd -m "$(void-i18n audio.noDevices)"
+  if command -v void-osd >/dev/null 2>&1; then
+    void-osd -m "No audio output devices found"
+  elif command -v notify-send >/dev/null 2>&1; then
+    notify-send -a audio -i audio-volume-muted-symbolic "Audio Output" "No devices found"
+  fi
   exit 1
 fi
 
@@ -91,4 +102,8 @@ if [[ $next_sink_name != $current_sink_name ]]; then
   void-audio-output-set-default "$(jq -r '.index' <<<"$next_sink")" "$next_sink_name"
 fi
 
-void-osd -i "volume-${icon_state}" -m "$next_sink_description"
+if command -v void-osd >/dev/null 2>&1; then
+  void-osd -i "volume-${icon_state}" -m "$next_sink_description"
+elif command -v notify-send >/dev/null 2>&1; then
+  notify-send -a audio -i "audio-volume-${icon_state}-symbolic" "Audio Output" "$next_sink_description"
+fi

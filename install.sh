@@ -13,12 +13,13 @@ BACKUP="$HOME/.dots-backup-$(date +%F_%H-%M-%S)"
 XBPS=(
     # base & core
     base-devel git curl jq python3 python3-dbus dbus elogind polkit
+    intel-ucode linux-firmware-intel sof-firmware wireless-regdb thermald zramen
     wayland wayland-protocols xorg-server-xwayland
     # session & desktop
     hyprland hypridle xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
-    sddm xorg-minimal quickshell polkit-gnome gnome-keyring geoclue2 upower xdg-user-dirs firefox
+    sddm xorg-minimal quickshell gnome-keyring geoclue2 upower xdg-user-dirs firefox
     # graphics & vulkan
-    mesa-dri mesa-vulkan-intel vulkan-loader
+    mesa-dri mesa-vulkan-intel vulkan-loader Vulkan-Tools
     # audio, network, bluetooth & power
     pipewire wireplumber alsa-pipewire libspa-bluetooth lsp-plugins-lv2 alsa-utils playerctl
     NetworkManager bluez blueman power-profiles-daemon
@@ -27,9 +28,9 @@ XBPS=(
     gpu-screen-recorder intel-media-driver libva-utils libnotify trash-cli
     inotify-tools socat udiskie wtype file xdg-utils psmisc procps-ng
     # terminal, CLI tools & developer environment
-    foot zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions
+    kitty zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions
     fzf bat fd ripgrep gum tesseract-ocr tesseract-ocr-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
-    lazydocker calcurse vsv yt-dlp nodejs github-cli chafa resvg ffmpegthumbnailer xz 7zip unzip
+    lazydocker calcurse vsv yt-dlp nodejs github-cli chafa resvg ffmpegthumbnailer poppler-utils xz 7zip unzip
     # TUI audio manager
     wiremix
     # Qt6 runtime
@@ -37,19 +38,19 @@ XBPS=(
     # apps
     pavucontrol evince imv mpv
     # fonts & icons
-    fontconfig nerd-fonts noto-fonts-cjk-sans noto-fonts-emoji papirus-icon-theme
+    fontconfig nerd-fonts-symbols-ttf noto-fonts-cjk-sans noto-fonts-emoji papirus-icon-theme
 )
 
 # Arch Linux Pacman packages (for cross-distro compatibility)
 PACMAN=(
     base-devel git curl jq python
     hyprland hypridle hyprsunset hyprpicker xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
-    sddm quickshell polkit-gnome gnome-keyring geoclue upower xdg-user-dirs firefox
+    sddm quickshell gnome-keyring geoclue upower xdg-user-dirs firefox
     pipewire pipewire-pulse pipewire-alsa wireplumber networkmanager bluez bluez-utils blueman power-profiles-daemon
     brightnessctl playerctl wl-clipboard cliphist grim slurp swappy imagemagick libvips libqalculate
-    gpu-screen-recorder intel-media-driver libva-utils ydotool libnotify trash-cli
-    foot zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions fzf bat fd ripgrep gum tesseract tesseract-data-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
-    pavucontrol
+    gpu-screen-recorder vulkan-intel intel-media-driver libva-utils ydotool libnotify trash-cli
+    kitty zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions fzf bat fd ripgrep gum tesseract tesseract-data-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
+    pavucontrol imv
     ttf-jetbrains-mono-nerd noto-fonts noto-fonts-cjk noto-fonts-emoji papirus-icon-theme adw-gtk-theme
 )
 
@@ -60,8 +61,10 @@ LINKS=(
     "$G                                         .config/quickshell/glyph"
     "config/quickshell/rice                     .config/quickshell/rice"
     "config/quickshell/rice/rice                .local/bin/rice"
-    "config/foot                                .config/foot"
+    "config/kitty                               .config/kitty"
     "config/qtengine                            .config/qtengine"
+    "config/electron-flags.conf                 .config/electron-flags.conf"
+    "config/helium-browser-flags.conf           .config/helium-browser-flags.conf"
     "$G/term/qtengine.colors                    .config/qtengine.colors"
     "$G/term/starship.toml                      .config/starship.toml"
     "$G/term/fastfetch                          .config/fastfetch"
@@ -87,6 +90,11 @@ LINKS=(
     "config/yazi                                .config/yazi"
     "config/strata                              .config/strata"
     "config/nvim                                .config/nvim"
+    "config/zed/settings.json                   .config/zed/settings.json"
+    "config/zed/keymap.json                     .config/zed/keymap.json"
+    "config/zed/tasks.json                      .config/zed/tasks.json"
+    "config/zed/themes                          .config/zed/themes"
+    "config/tmux                                .config/tmux"
     "config/mpv                                 .config/mpv"
     "config/imv                                 .config/imv"
     "config/mimeapps.list                       .config/mimeapps.list"
@@ -132,10 +140,9 @@ say() { printf '\e[38;2;215;25;33m●\e[0m %s\n' "$*"; }
 
 as_root() {
     if [ -n "${SUDOPASS:-}" ]; then
-        echo "$SUDOPASS" | sudo -S "$@"
-    else
-        sudo "$@"
+        printf '%s\n' "$SUDOPASS" | sudo -S -v >/dev/null 2>&1 || true
     fi
+    sudo "$@"
 }
 
 is_void() { [ -f /etc/os-release ] && grep -qi "void" /etc/os-release; }
@@ -146,7 +153,7 @@ packages() {
         say "xbps-install (Void Linux)"
         local to_install=()
         for pkg in "${XBPS[@]}"; do
-            if ! xbps-query -s "$pkg" >/dev/null 2>&1; then
+            if ! xbps-query "$pkg" >/dev/null 2>&1; then
                 to_install+=("$pkg")
             fi
         done
@@ -171,6 +178,9 @@ services() {
     as_root cp "$DOTS/config/scripts/power-profile-switch" /usr/local/bin/power-profile-switch
     as_root chmod +x /usr/local/bin/power-profile-switch
     as_root cp "$DOTS/config/udev/99-power-switch.rules" /etc/udev/rules.d/99-power-switch.rules
+    if is_arch && [ -d /etc/polkit-1/rules.d ]; then
+        as_root cp "$DOTS/config/polkit/49-warp-svc.rules" /etc/polkit-1/rules.d/49-warp-svc.rules
+    fi
 
     # System backlight and audio helpers for runit (/etc/rc.local, /etc/rc.shutdown)
     as_root ln -sfn "$DOTS/bin/void-backlight" /usr/local/bin/void-backlight
@@ -182,19 +192,21 @@ services() {
     fi
 
     # ydotool / uinput device access
-    echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' \
-        | as_root tee /etc/udev/rules.d/70-glyph-uinput.rules >/dev/null
+    as_root sh -c 'printf "%s\n" '\''KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"'\'' > /etc/udev/rules.d/70-glyph-uinput.rules'
     as_root udevadm control --reload 2>/dev/null || true
     as_root udevadm trigger 2>/dev/null || true
 
     if is_void; then
         say "configuring runit services (Void Linux)"
-        # Disable legacy greetd if present
-        if [ -L "/var/service/greetd" ]; then
-            say "disabling legacy greetd"
-            as_root rm -f /var/service/greetd
-        fi
-        local svs=(dbus elogind polkitd NetworkManager bluetoothd power-profiles-daemon udevd sddm)
+        # Disable legacy greetd, broken seatd, and runit elogind (elogind is D-Bus-activated by dbus/sddm;
+        # supervising it under runit conflicts with D-Bus activation and triggers a 1s restart loop)
+        for legacy in greetd seatd elogind; do
+            if [ -L "/var/service/$legacy" ]; then
+                say "disabling redundant/conflicting service: $legacy"
+                as_root rm -f "/var/service/$legacy"
+            fi
+        done
+        local svs=(dbus polkitd NetworkManager bluetoothd power-profiles-daemon thermald zramen udevd sddm)
         for sv in "${svs[@]}"; do
             if [ -d "/etc/sv/$sv" ] && [ ! -L "/var/service/$sv" ]; then
                 say "enabling service: $sv"
@@ -279,14 +291,22 @@ SSH_SNIP
         chsh -s "$(command -v zsh)" 2>/dev/null || sudo chsh -s "$(command -v zsh)" "$USER" 2>/dev/null || true
     fi
 
-    # Dark mode & GTK defaults
+    # Dark mode, Nothing OS typography & GTK defaults
     if command -v gsettings >/dev/null 2>&1; then
         gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null || true
         gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface font-name 'Space Grotesk 11' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface document-font-name 'Space Grotesk 11' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrainsMono Nerd Font 11' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface accent-color red 2>/dev/null || true
     fi
     if command -v xdg-mime >/dev/null 2>&1; then
         xdg-mime default io.github.lgse.Strata.desktop inode/directory 2>/dev/null || true
         xdg-mime default io.github.lgse.Strata.desktop x-scheme-handler/trash 2>/dev/null || true
+        xdg-mime default imv.desktop \
+            image/png image/jpeg image/jpg image/webp image/gif image/bmp \
+            image/svg+xml image/tiff image/avif image/heif image/jxl \
+            image/qoi image/x-bmp image/x-png image/pjpeg image/x-farbfeld 2>/dev/null || true
     fi
 }
 
@@ -299,7 +319,7 @@ greeter() {
     as_root cp -rT "$DOTS/config/fonts" /usr/share/sddm/themes/glyph/fonts
     as_root chmod -R a+rX /usr/share/sddm/themes/glyph
     as_root mkdir -p /etc/sddm.conf.d
-    printf '[Theme]\nCurrent=glyph\n\n[General]\nInputMethod=\n' | as_root tee /etc/sddm.conf.d/zz-glyph.conf >/dev/null
+    as_root sh -c 'printf "[Theme]\nCurrent=glyph\n\n[General]\nInputMethod=\n" > /etc/sddm.conf.d/zz-glyph.conf'
     if grep -qsE '^\s*Current=' /etc/sddm.conf && ! grep -qsE '^\s*Current=glyph\s*$' /etc/sddm.conf; then
         say "/etc/sddm.conf sets its own theme and wins over conf.d: set Current=glyph there"
     fi

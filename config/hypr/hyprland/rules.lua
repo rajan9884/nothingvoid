@@ -15,14 +15,14 @@ hl.window_rule({ match = { float = true, xwayland = false }, center = true }) --
 hl.window_rule({
     match = {
         class =
-        "guifetch|yad|zenity|wev|org.gnome.FileRoller|file-roller|blueman-manager|com.github.GradienceTeam.Gradience|feh|imv|system-config-printer|org.quickshell",
+        "guifetch|yad|zenity|wev|org.gnome.FileRoller|file-roller|blueman-manager|com.github.GradienceTeam.Gradience|feh|imv|system-config-printer|org.quickshell|mpv|org.gnome.Papers",
     },
     tag   = "+float",
 })
 hl.window_rule({
     match = {
         title =
-        "(Select|Open)( a)? (File|Folder)(s)?|File (Operation|Upload)( Progress)?|.* Properties|Export Image as PNG|GIMP Crash Debug|Save As|Library",
+        "(Select|Open)( a)? (File|Folder|Workspace)(s)?|File (Operation|Upload)( Progress)?|.* Properties|Export Image as PNG|GIMP Crash Debug|Save As|Library",
     },
     tag   = "+float",
 })
@@ -56,9 +56,9 @@ hl.window_rule({
     keep_aspect_ratio = true,
 })
 
--- PDF viewers (Evince, Zathura, Sioyek, etc.): floating, centered
+-- PDF viewers (Evince, Papers, Zathura, Sioyek, etc.): floating, centered
 hl.window_rule({
-    match = { class = "org.gnome.Evince|evince|zathura|sioyek|qpdfview|org.pwmt.zathura" },
+    match = { class = "org.gnome.Evince|evince|org.gnome.Papers|zathura|sioyek|qpdfview|org.pwmt.zathura" },
     tag   = "+float_pdf",
 })
 hl.window_rule({
@@ -70,10 +70,12 @@ hl.window_rule({
 
 -- Sized & Centered Floaters
 hl.window_rule({ match = { class = "org.quickshell", title = "Rice" }, float = true, center = true }) -- shell switcher
-hl.window_rule({ match = { class = "foot", title = "nmtui" }, tag = "+float_60_70" })
-hl.window_rule({ match = { class = "org.pulseaudio.pavucontrol|yad-icon-browser" }, tag = "+float_60_70" })
-hl.window_rule({ match = { class = "org.gnome.Settings" }, tag = "+float_70_80" })
-hl.window_rule({ match = { class = "nwg-look" }, tag = "+float_50_60" })
+hl.window_rule({ match = { class = "[Zz]ap[Ff]ast" }, float = true, center = true, size = "860 670" })
+hl.window_rule({ match = { class = "kitty|foot", title = "nmtui" }, tag = "+float_60_70" })
+hl.window_rule({ match = { class = "org.pulseaudio.pavucontrol|yad-icon-browser|mpv" }, tag = "+float_60_70" })
+hl.window_rule({ match = { class = "org.gnome.Settings|org.gnome.Papers" }, tag = "+float_70_80" })
+hl.window_rule({ match = { class = "nwg-look|[Xx]dg-desktop-portal(-gtk|-hyprland)?|org\\.freedesktop\\.impl\\.portal\\.desktop\\.gtk" }, tag = "+float_50_60" })
+hl.window_rule({ match = { title = "(Select|Open)( a)? (File|Folder|Workspace)(s)?|File Upload|Save As" }, tag = "+float_50_60" })
 
 hl.window_rule({
     match  = { tag = "float_60_70" },
