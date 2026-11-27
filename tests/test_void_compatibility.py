@@ -216,6 +216,10 @@ class TestVoidCompatibility(unittest.TestCase):
         self.assertNotIn("elogind", sv_line)
         self.assertIn("thermald", sv_line)
         self.assertIn("zramen", sv_line)
+        self.assertTrue((ROOT / "bin" / "void-wayland-session").exists())
+        self.assertTrue((ROOT / "config" / "polkit" / "49-udisks2.rules").exists())
+        self.assertIn("dbus-run-session", (ROOT / "bin" / "void-wayland-session").read_text(encoding="utf-8"))
+        self.assertIn("dbus-run-session", (ROOT / "config" / "shell" / "zprofile").read_text(encoding="utf-8"))
 
     def test_bin_scripts_syntax(self):
         """All shell scripts in bin/ must pass bash -n syntax validation."""

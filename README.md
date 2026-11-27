@@ -75,7 +75,7 @@ cd ~/nothingvoid
 | Category | Void Linux Packages |
 |---|---|
 | **Compositor & Shell** | `hyprland`, `hypridle`, `quickshell`, `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`, `jq`, `curl`, `python3`, `libqalculate` |
-| **System & Daemons** | `geoclue2`, `elogind`, `NetworkManager`, `bluez`, `blueman`, `pipewire`, `wireplumber`, `upower`, `power-profiles-daemon`, `thermald`, `zramen`, `wireless-regdb`, `brightnessctl`, `libnotify`, `playerctl` |
+| **System & Daemons** | `geoclue2`, `elogind`, `NetworkManager`, `bluez`, `blueman`, `pipewire`, `wireplumber`, `upower`, `power-profiles-daemon`, `thermald`, `zramen`, `wireless-regdb`, `udisks2`, `gvfs`, `gvfs-mtp`, `ntfs-3g`, `exfatprogs`, `brightnessctl`, `libnotify`, `playerctl` |
 | **Capture & Media** | `grim`, `slurp`, `swappy`, `ImageMagick`, `libvips`, `gpu-screen-recorder`, `mesa-vulkan-intel`, `intel-media-driver`, `libva-utils`, `Vulkan-Tools`, `cliphist`, `wl-clipboard`, `imv`, `mpv`, `evince` |
 | **Terminal & Utilities** | `kitty`, `zsh`, `starship`, `fastfetch`, `btop`, `cava`, `eza`, `zoxide`, `direnv`, `lazygit`, `yazi`, `tmux`, `neovim`, `trash-cli`, `fzf`, `bat`, `fd`, `ripgrep`, `gum`, `tesseract-ocr`, `tesseract-ocr-eng`, `poppler-utils` |
 | **Look & Fonts** | `qtengine`, `zed/`, `tmux/`, `imv/`, `mpv/`, `*-flags.conf`, `nerd-fonts-symbols-ttf`, `noto-fonts-cjk-sans`, `noto-fonts-emoji`, `papirus-icon-theme`, custom glyph fonts (included in repo) |

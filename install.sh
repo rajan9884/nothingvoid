@@ -26,7 +26,7 @@ XBPS=(
     # utilities & IPC
     brightnessctl wl-clipboard cliphist grim slurp swappy ImageMagick libvips qalculate
     gpu-screen-recorder intel-media-driver libva-utils libnotify trash-cli
-    inotify-tools socat udiskie wtype file xdg-utils psmisc procps-ng
+    inotify-tools socat udiskie udisks2 gvfs gvfs-mtp ntfs-3g exfatprogs os-prober wtype file xdg-utils psmisc procps-ng
     # terminal, CLI tools & developer environment
     kitty zsh zsh-autosuggestions zsh-syntax-highlighting zsh-completions
     fzf bat fd ripgrep gum tesseract-ocr tesseract-ocr-eng starship fastfetch btop cava eza zoxide direnv lazygit yazi tmux neovim
@@ -178,13 +178,17 @@ services() {
     as_root cp "$DOTS/config/scripts/power-profile-switch" /usr/local/bin/power-profile-switch
     as_root chmod +x /usr/local/bin/power-profile-switch
     as_root cp "$DOTS/config/udev/99-power-switch.rules" /etc/udev/rules.d/99-power-switch.rules
-    if is_arch && [ -d /etc/polkit-1/rules.d ]; then
-        as_root cp "$DOTS/config/polkit/49-warp-svc.rules" /etc/polkit-1/rules.d/49-warp-svc.rules
+    if [ -d /etc/polkit-1/rules.d ]; then
+        as_root cp "$DOTS/config/polkit/49-udisks2.rules" /etc/polkit-1/rules.d/49-udisks2.rules
+        if is_arch; then
+            as_root cp "$DOTS/config/polkit/49-warp-svc.rules" /etc/polkit-1/rules.d/49-warp-svc.rules
+        fi
     fi
 
-    # System backlight and audio helpers for runit (/etc/rc.local, /etc/rc.shutdown)
+    # System backlight, audio, and SDDM Wayland D-Bus session helpers
     as_root ln -sfn "$DOTS/bin/void-backlight" /usr/local/bin/void-backlight
     as_root ln -sfn "$DOTS/bin/void-audio-init" /usr/local/bin/void-audio-init
+    as_root ln -sfn "$DOTS/bin/void-wayland-session" /usr/local/bin/void-wayland-session
 
     # Symlink tesseract -> tesseract-ocr if needed
     if command -v tesseract-ocr >/dev/null 2>&1 && ! command -v tesseract >/dev/null 2>&1; then
@@ -319,7 +323,7 @@ greeter() {
     as_root cp -rT "$DOTS/config/fonts" /usr/share/sddm/themes/glyph/fonts
     as_root chmod -R a+rX /usr/share/sddm/themes/glyph
     as_root mkdir -p /etc/sddm.conf.d
-    as_root sh -c 'printf "[Theme]\nCurrent=glyph\n\n[General]\nInputMethod=\n" > /etc/sddm.conf.d/zz-glyph.conf'
+    as_root sh -c 'printf "[Theme]\nCurrent=glyph\n\n[General]\nInputMethod=\n\n[Wayland]\nSessionCommand=/usr/local/bin/void-wayland-session\n" > /etc/sddm.conf.d/zz-glyph.conf'
     if grep -qsE '^\s*Current=' /etc/sddm.conf && ! grep -qsE '^\s*Current=glyph\s*$' /etc/sddm.conf; then
         say "/etc/sddm.conf sets its own theme and wins over conf.d: set Current=glyph there"
     fi

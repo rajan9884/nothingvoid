@@ -1,0 +1,9 @@
+#!/bin/sh
+# Wrap SDDM Wayland sessions in dbus-run-session when no user session bus exists.
+# Ensures GVfs/UDisks2 volume monitoring, xdg-desktop-portal, and D-Bus services work on Void Linux.
+
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+    exec /usr/share/sddm/scripts/wayland-session dbus-run-session -- "$@"
+fi
+
+exec /usr/share/sddm/scripts/wayland-session "$@"

@@ -6,8 +6,14 @@ fi
 # Start Hyprland on TTY1 if not already running
 if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ] && [ "$(tty)" = "/dev/tty1" ]; then
   if command -v start-hyprland >/dev/null 2>&1; then
+    if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+      exec dbus-run-session -- start-hyprland
+    fi
     exec start-hyprland
   else
+    if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+      exec dbus-run-session -- Hyprland
+    fi
     exec Hyprland
   fi
 fi
